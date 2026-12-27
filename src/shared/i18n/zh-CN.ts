@@ -52,8 +52,6 @@ export default {
     httpError: '请求失败（HTTP {code}）',
     httpUnauthorized: '未授权：Token 缺失或已失效，请重新登录',
     requestTimeout: '请求超时，请稍后重试',
-    // FvMESRequestMessageParser：块首行结构不完整、整条不解析时的态文案
-    messageParseFailed: '内容无法解析',
   },
   dialog: {
     success: '成功',

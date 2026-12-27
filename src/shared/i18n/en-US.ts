@@ -53,7 +53,6 @@ export default {
     httpError: 'Request failed (HTTP {code})',
     httpUnauthorized: 'Unauthorized: token missing or expired, please sign in again',
     requestTimeout: 'Request timed out, please try again later',
-    messageParseFailed: 'Message could not be parsed',
   },
   dialog: {
     success: 'Success',

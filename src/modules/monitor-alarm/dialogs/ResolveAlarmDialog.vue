@@ -61,7 +61,6 @@ async function submit() {
 <template>
   <FvInteractiveDialog v-model="open" :title="t('monitorAlarm.alarmView.resolveTitle')" center-title>
     <v-form ref="formRef" class="vui-form-col pt-1" @submit.prevent="submit">
-      <p class="alarm-resolve__msg">{{ t('monitorAlarm.alarmView.resolveMsg', { n: props.issueIds.length }) }}</p>
       <FvTextInput
         v-model="form.comment"
         type="comment"
@@ -73,16 +72,22 @@ async function submit() {
     </v-form>
     <template #actions>
       <FvNormalButton @click="open = false">{{ t('common.cancel') }}</FvNormalButton>
-      <FvPrimaryButton :loading="saving" @click="submit">{{ t('common.confirm') }}</FvPrimaryButton>
+      <FvPrimaryButton class="alarm-resolve__ok" :loading="saving" @click="submit">
+        {{ t('common.confirm') }}
+      </FvPrimaryButton>
     </template>
   </FvInteractiveDialog>
 </template>
 
 <style scoped>
-.alarm-resolve__msg {
-  margin: 0 0 4px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--vui-text-secondary);
+/* 确认钮右缘与备注框边框对齐（2026-12-27 用户定稿）：字段左右外距归零后，框缘=body 16px 内容缘；
+   基座按钮行右缘距 12px（actions 容器在 FvBaseDialog 模板内、scoped :deep 打不到 teleport 后的它），
+   改由确认钮自身补 4px 右外距 → 钮缘与框缘同线 */
+:deep(.fv-text-input) {
+  margin-inline: 0;
+}
+
+.alarm-resolve__ok {
+  margin-right: 4px;
 }
 </style>

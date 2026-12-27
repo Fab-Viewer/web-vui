@@ -10,7 +10,7 @@ import FvAlertStrip from '@/shared/components/FvAlertStrip.vue'
 import FvNormalButton from '@/shared/components/FvNormalButton.vue'
 import FvPrimaryButton from '@/shared/components/FvPrimaryButton.vue'
 import FvEllipsisText from '@/shared/components/FvEllipsisText.vue'
-import FvRefreshButton from '@/shared/components/FvRefreshButton.vue'
+import FvEllipsisCopy from '@/shared/components/FvEllipsisCopy.vue'
 import FvSwitch from '@/shared/components/FvSwitch.vue'
 import { usePermissionStore } from '@/app/stores/permission'
 import AlarmPriorityBadge from '../components/AlarmPriorityBadge.vue'
@@ -31,12 +31,14 @@ import type {
 
 /**
  * 模块2 · 05 MES 关键字告警展示（2026-12-24 新建，文档冻结 v1.0.0；后端 telemetry-hub 同月实现）。
- * 上下两卡（汇总卡不参与 flex 收缩、上限 46%：行数少时整张显示，多时表体内部滚动；余高全给明细卡）：
+ * 上下两卡按 **4:6 定比分配高度**（2026-12-27 用户定稿，先 3:7 后改 4:6，取代旧「汇总上限 46%+余高给明细」）：
  * - 汇总卡：工具栏（Environment / Previous Days / Refresh）+ 汇总表（单选高亮）。进页查一次，**只有 Refresh
  *   重查**（清汇总行选中、不触发下方明细重查）；统计窗口按 reportTime、含今天共 N 个自然日；
  *   操作列「查看」= 触发下方明细的**唯一**动作（行选中只作「当前查看行」的高亮标识，不触发查询）；
- * - 明细卡：头行 = 标题 + 当前查看行的 item + environment + 列表刷新钮 +「只看未解决」开关（刷新钮并入头行，
- *   不另占 FvTable 工具行——1440×900 下省出一行表体）；点查看 → 回第 1 页、清空多选，按该组全量 issue 查询
+ * - 明细卡：头行（卡片最上方）= 标题 + 当前查看行的 item + environment +「只看未解决」开关（右缘）；
+ *   列表刷新用 **FvTable 内置 refresh 工具行**（2026-12-27 用户定稿，与 06 页同形态，头行不再挂钮）；
+ *   表格四边 5px 外边距（同汇总卡）；TID / 问题消息列 = shared FvEllipsisCopy 缩略+可复制单元格
+ *   （模块1 结果表同款，2026-12-27 用户定稿）；点查看 → 回第 1 页、清空多选，按该组全量 issue 查询
  *   （不受统计窗口约束）；「只看未解决」开关两向切换都重查；表下 Resolve / Alarm Log；
  *   解决后按 issueId 合并回显、不隐藏行；重查只有三种动作——列表刷新 / 关闭未解决开关 / 重新点查看。
  * 取数失败：FvAlertStrip 错误条 + 重试（两卡各自独立）。
@@ -186,7 +188,7 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
 
 <template>
   <section class="lav-page vui-fill">
-    <!-- 上卡 · 汇总：定高上限、表体内部滚动 -->
+    <!-- 上卡 · 汇总：4:6 定比中的 4、表体内部滚动 -->
     <FvCard class="lav-summary">
       <AlarmFilterBar v-model:environment="environment" v-model:previous-days="previousDays" @refresh="onRefresh" />
 
@@ -243,7 +245,7 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
       </div>
     </FvCard>
 
-    <!-- 下卡 · 明细：铺满剩余高，表格内部滚动 -->
+    <!-- 下卡 · 明细：4:6 定比中的 6，表格内部滚动 -->
     <FvCard class="lav-detail">
       <div class="lav-detail__head">
         <span class="lav-detail__title">{{ t('monitorAlarm.logMonitor.alarmView.detailTitle') }}</span>
@@ -256,8 +258,6 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
             })
           }}
         </span>
-        <!-- 列表刷新：重查当前组第 1 页、清空多选（三种重查动作之一） -->
-        <FvRefreshButton class="lav-detail__refresh" :loading="detailLoading" @click="onDetailRefresh" />
         <FvSwitch
           v-model="onlyUnresolved"
           class="lav-detail__switch"
@@ -282,6 +282,8 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
           :page-content="currentGroup ? detailPage : null"
           row-key="issueId"
           select-mode="multiple"
+          refresh
+          @refresh="onDetailRefresh"
           @switch-change="resolve.onResolvedSwitch"
           @more-select="onMoreSelect"
         >
@@ -295,12 +297,21 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
             header-type="custom"
           >
             <template #default="{ item }">
-              <FvEllipsisText :text="(item as LogMonitorAlarmDetailDto).issueMessage" :max-chars="40" />
+              <FvEllipsisCopy
+                :text="(item as LogMonitorAlarmDetailDto).issueMessage"
+                :max-chars="40"
+                :copy-label="t('monitorAlarm.alarmView.copyIssueMessage')"
+              />
             </template>
           </FvTableHeader>
           <FvTableHeader :title="t('monitorAlarm.alarmView.tid')" data-key="tId" header-type="custom">
             <template #default="{ item }">
-              <span class="vui-mono">{{ (item as LogMonitorAlarmDetailDto).tId }}</span>
+              <FvEllipsisCopy
+                class="vui-mono"
+                :text="(item as LogMonitorAlarmDetailDto).tId"
+                :max-chars="20"
+                :copy-label="t('monitorAlarm.alarmView.copyTid')"
+              />
             </template>
           </FvTableHeader>
           <FvTableHeader :title="t('monitorAlarm.alarmView.issueTime')" data-key="issueTime" />
@@ -323,20 +334,14 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
 
       <!-- 表下按钮行：Resolve（主操作，受 Resolve 权限点管控）+ Alarm Log（有选中行即可下载） -->
       <div class="lav-detail__actions">
-        <FvPrimaryButton
-          v-if="canResolve"
-          :disabled="!resolve.selectedUnresolved.value.length"
-          prepend-icon="fas fa-check"
-          @click="resolve.resolveSelected()"
-        >
+        <!-- 图标 size=15 对齐 FvSearchButton 查询钮基准（2026-12-27 用户定稿） -->
+        <FvPrimaryButton v-if="canResolve" :disabled="!resolve.selectedUnresolved.value.length" @click="resolve.resolveSelected()">
+          <template #prepend>
+            <v-icon icon="fas fa-check" size="15" />
+          </template>
           {{ t('monitorAlarm.alarmView.resolve') }}
         </FvPrimaryButton>
-        <FvNormalButton
-          :disabled="!selected.length"
-          :loading="logDownload.downloading.value"
-          prepend-icon="fas fa-download"
-          @click="logDownload.download()"
-        >
+        <FvNormalButton :disabled="!selected.length" :loading="logDownload.downloading.value" @click="logDownload.download()">
           {{ t('monitorAlarm.alarmView.alarmLog') }}
         </FvNormalButton>
       </div>
@@ -345,8 +350,8 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
 </template>
 
 <style scoped>
-/* 满高双卡（3px 隙）：汇总卡定高上限（行多时表体内部滚动）、明细卡铺满剩余高并保底——
-   上卡不封顶会把下卡挤到表头不可见（vui 满高页 flex 塌陷坑，配置页同款修法） */
+/* 满高双卡（3px 隙）按 4:6 定比（2026-12-27 用户定稿）：basis 0、grow 4/6 分余高，
+   行多时各自表体内部滚动；min-height 保底防极矮窗 flex 塌陷（vui 满高页坑，配置页同款修法） */
 .lav-page {
   display: flex;
   flex-direction: column;
@@ -354,24 +359,25 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
 }
 
 .lav-summary {
-  flex: 0 0 auto;
+  flex: 4 1 0;
   min-height: 120px;
-  max-height: 46%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--vui-radius-s);
 }
 
+/* 表格四边 5px 外边距（模块1 结果卡定稿方案，2026-12-27 用户指定对齐 MES Rule信息检索） */
 .lav-summary__table {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  margin: 5px;
 }
 
 .lav-detail {
-  flex: 1 1 auto;
+  flex: 6 1 0;
   min-height: 240px;
   display: flex;
   flex-direction: column;
@@ -379,13 +385,14 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
   border-radius: var(--vui-radius-s); /* 与 FvTable 自带圆角同心 */
 }
 
+/* 头行=卡片最上方一行（标题/当前查看/开关），左右缘 5px 与表格对齐（2026-12-27 用户定稿） */
 .lav-detail__head {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  padding: 6px 12px 0;
+  padding: 6px 5px 0;
 }
 
 .lav-detail__title {
@@ -399,19 +406,20 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
   color: var(--vui-text-secondary);
 }
 
-.lav-detail__refresh {
+/* 开关贴头行右缘（刷新钮已改 FvTable 内置工具行，头行不再挂钮）；
+   Vuetify 开关轨超出控件盒约 3px（实测轨右缘 1275 vs 盒 1272），补 3px 右外距让**可见轨缘**与表格右缘对齐 */
+.lav-detail__switch {
   margin-left: auto;
+  margin-right: 3px;
 }
 
-.lav-detail__head > :last-child {
-  margin-right: 0;
-}
-
+/* 表格四边 5px 外边距（同汇总卡，2026-12-27 用户定稿） */
 .lav-detail__table {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  margin: 5px;
 }
 
 .lav-detail__actions {

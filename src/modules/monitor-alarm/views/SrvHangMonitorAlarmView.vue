@@ -220,17 +220,15 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
         <FvPrimaryButton
           v-if="canResolve"
           :disabled="!resolve.selectedUnresolved.value.length"
-          prepend-icon="fas fa-check"
           @click="resolve.resolveSelected()"
         >
+          <!-- 图标 size=15 对齐 FvSearchButton 查询钮基准（2026-12-27 用户定稿，05 同批） -->
+          <template #prepend>
+            <v-icon icon="fas fa-check" size="15" />
+          </template>
           {{ t('monitorAlarm.alarmView.resolve') }}
         </FvPrimaryButton>
-        <FvNormalButton
-          :disabled="!selected.length"
-          :loading="logDownload.downloading.value"
-          prepend-icon="fas fa-download"
-          @click="logDownload.download()"
-        >
+        <FvNormalButton :disabled="!selected.length" :loading="logDownload.downloading.value" @click="logDownload.download()">
           {{ t('monitorAlarm.alarmView.alarmLog') }}
         </FvNormalButton>
       </div>
@@ -254,11 +252,13 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
   border-radius: var(--vui-radius-s); /* 与 FvTable 自带圆角同心 */
 }
 
+/* 表格四边 5px 外边距（与 05 汇总卡同方案；工具栏左右缘 5px 与之对齐，2026-12-27 用户定稿） */
 .sav-table {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  margin: 5px;
 }
 
 .sav-actions {
