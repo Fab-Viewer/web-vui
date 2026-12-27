@@ -304,6 +304,14 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
               />
             </template>
           </FvTableHeader>
+          <!-- Resolved：resolvedTime 派生的开关；打开态（已解决）禁用、不可改回。
+               列位前移至问题消息后（2026-12-27 用户定稿，免横滚够开关） -->
+          <FvTableHeader
+            :title="t('monitorAlarm.alarmView.resolved')"
+            data-key="resolved"
+            header-type="switch"
+            :header-disabled="resolvedSwitchDisabled"
+          />
           <FvTableHeader :title="t('monitorAlarm.alarmView.tid')" data-key="tId" header-type="custom">
             <template #default="{ item }">
               <FvEllipsisCopy
@@ -321,13 +329,6 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
             </template>
           </FvTableHeader>
           <FvTableHeader :title="t('monitorAlarm.alarmView.reportTime')" data-key="reportTime" />
-          <!-- Resolved：resolvedTime 派生的开关；打开态（已解决）禁用、不可改回 -->
-          <FvTableHeader
-            :title="t('monitorAlarm.alarmView.resolved')"
-            data-key="resolved"
-            header-type="switch"
-            :header-disabled="resolvedSwitchDisabled"
-          />
           <FvTableHeader header-type="action" :actions="['more']" :more-menu="moreMenu" />
         </FvTable>
       </div>

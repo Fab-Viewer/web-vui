@@ -9,7 +9,7 @@ import FvCard from '@/shared/components/FvCard.vue'
 import FvAlertStrip from '@/shared/components/FvAlertStrip.vue'
 import FvNormalButton from '@/shared/components/FvNormalButton.vue'
 import FvPrimaryButton from '@/shared/components/FvPrimaryButton.vue'
-import FvEllipsisText from '@/shared/components/FvEllipsisText.vue'
+import FvEllipsisCopy from '@/shared/components/FvEllipsisCopy.vue'
 import { usePermissionStore } from '@/app/stores/permission'
 import AlarmPriorityBadge from '../components/AlarmPriorityBadge.vue'
 import AlarmFilterBar from '../components/AlarmFilterBar.vue'
@@ -31,7 +31,8 @@ import type { ServerHangMonitorDetailDto } from '@/api/telemetry-hub/types/srvHa
  *   点关闭态 → ResolveAlarmDialog；成功按 issueId 合并回显、不重查不隐藏行（useAlarmResolve）；
  * - Resolve 钮：选中行含 ≥1 未解决才可用，只提交未解决行；
  * - Alarm Log：文档 06 无此按钮，2026-12-24 用户定稿增补（后端下载接口两类告警共用）；
- * - 操作列 more → More Info（三 Resolved 字段，数据取自行对象）。
+ * - 操作列 more → More Info（FvTab 双页签：解决信息 + 请求参数〔Rule消息原文 + 解析表〕，
+ *   与 05 同形态，2026-12-27 用户定稿；Rule消息列已从表内撤除、TID 列 FvEllipsisCopy）。
  * 取数失败：FvAlertStrip 错误条 + 重试。
  */
 const { t } = useI18n()
@@ -122,10 +123,12 @@ const moreMenu = computed(() => [{ key: 'moreInfo', label: t('monitorAlarm.alarm
 
 async function onMoreSelect({ item, key }: { item: ServerHangMonitorDetailDto; key: string }) {
   if (key !== 'moreInfo') return
+  // 传 ruleMessage → 弹窗出「解决信息 / 请求参数」双页签（与 05 关键字告警同形态，2026-12-27 用户定稿）
   await openInteractiveDialog(AlarmMoreInfoDialog, {
     resolvedTime: item.resolvedTime,
     resolvedUser: item.resolvedUser,
     resolvedComment: item.resolvedComment,
+    ruleMessage: item.ruleMessage,
   })
 }
 
@@ -178,6 +181,14 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
           </FvTableHeader>
           <!-- 三态照快照显示：Server Hang / Endless Rule / Rule Recovered -->
           <FvTableHeader :title="t('monitorAlarm.srvHangMonitor.alarmView.columns.issueType')" data-key="issueType" />
+          <!-- Resolved：resolvedTime 派生的开关；打开态（已解决）禁用、不可改回。
+               列位前移至问题类型后（2026-12-27 用户定稿，14 列横滚够开关太深） -->
+          <FvTableHeader
+            :title="t('monitorAlarm.alarmView.resolved')"
+            data-key="resolved"
+            header-type="switch"
+            :header-disabled="resolvedSwitchDisabled"
+          />
           <FvTableHeader :title="t('monitorAlarm.srvHangMonitor.alarmView.columns.serverId')" data-key="serverId" header-type="custom">
             <template #default="{ item }">
               <span class="vui-mono">{{ (item as ServerHangMonitorDetailDto).serverId }}</span>
@@ -186,17 +197,15 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
           <FvTableHeader :title="t('monitorAlarm.alarmView.ruleName')" data-key="ruleName" />
           <FvTableHeader :title="t('monitorAlarm.alarmView.tid')" data-key="tId" header-type="custom">
             <template #default="{ item }">
-              <span class="vui-mono">{{ (item as ServerHangMonitorDetailDto).tId }}</span>
+              <FvEllipsisCopy
+                class="vui-mono"
+                :text="(item as ServerHangMonitorDetailDto).tId"
+                :max-chars="20"
+                :copy-label="t('monitorAlarm.alarmView.copyTid')"
+              />
             </template>
           </FvTableHeader>
-          <!-- 块首行原文：截断 + 悬停全文（More Info 另有全文与解析后的参数） -->
-          <FvTableHeader :title="t('monitorAlarm.alarmView.ruleMessage')" data-key="ruleMessage" header-type="custom">
-            <template #default="{ item }">
-              <span class="vui-mono">
-                <FvEllipsisText :text="(item as ServerHangMonitorDetailDto).ruleMessage" :max-chars="40" />
-              </span>
-            </template>
-          </FvTableHeader>
+          <!-- Rule消息列撤除（2026-12-27 用户定稿，按 05 标准）：原文与解析参数挪 More Info 请求参数页签 -->
           <FvTableHeader :title="t('monitorAlarm.srvHangMonitor.alarmView.columns.hangStartTime')" data-key="issueTime" />
           <FvTableHeader :title="t('monitorAlarm.alarmView.alarmed')" data-key="alarmed" header-type="custom">
             <template #default="{ item }">
@@ -204,13 +213,6 @@ const yesNo = (v: boolean) => (v ? t('monitorAlarm.alarmView.yes') : t('monitorA
             </template>
           </FvTableHeader>
           <FvTableHeader :title="t('monitorAlarm.alarmView.reportTime')" data-key="reportTime" />
-          <!-- Resolved：resolvedTime 派生的开关；打开态（已解决）禁用、不可改回 -->
-          <FvTableHeader
-            :title="t('monitorAlarm.alarmView.resolved')"
-            data-key="resolved"
-            header-type="switch"
-            :header-disabled="resolvedSwitchDisabled"
-          />
           <FvTableHeader header-type="action" :actions="['more']" :more-menu="moreMenu" />
         </FvTable>
       </div>

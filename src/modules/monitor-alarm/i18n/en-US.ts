@@ -187,7 +187,6 @@ export default {
       priority: 'Priority',
       hostIp: 'Host IP',
       ruleName: 'Rule Name',
-      ruleMessage: 'Rule Message',
       tid: 'TID',
       issueTime: 'Issue Time',
       reportTime: 'Report Time',

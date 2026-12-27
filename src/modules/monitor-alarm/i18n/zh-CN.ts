@@ -191,7 +191,6 @@ export default {
       priority: '优先级',
       hostIp: '主机IP',
       ruleName: 'Rule 名称',
-      ruleMessage: 'Rule消息',
       tid: 'TID',
       issueTime: '问题时间',
       reportTime: '报告时间',
