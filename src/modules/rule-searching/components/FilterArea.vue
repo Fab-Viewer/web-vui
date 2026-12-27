@@ -16,6 +16,7 @@ import FvTextSelect from '@/shared/components/FvTextSelect.vue'
 import FvTimer from '@/shared/components/FvTimer.vue'
 import FvNormalButton from '@/shared/components/FvNormalButton.vue'
 import FvPrimaryButton from '@/shared/components/FvPrimaryButton.vue'
+import FvSearchButton from '@/shared/components/FvSearchButton.vue'
 import FvCard from '@/shared/components/FvCard.vue'
 import { useSearchStore } from '../stores/search'
 
@@ -261,7 +262,7 @@ defineExpose({ search: onSearch })
           {{ moreShown ? t('common.collapseMore') : t('common.expandMore') }}
         </FvPrimaryButton>
         <FvNormalButton @click="onReset">{{ t('common.reset') }}</FvNormalButton>
-        <FvPrimaryButton :disabled="searchDisabled" @click="onSearch">{{ t('common.search') }}</FvPrimaryButton>
+        <FvSearchButton :disabled="searchDisabled" @click="onSearch" />
       </div>
     </div>
   </FvCard>

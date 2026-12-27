@@ -14,6 +14,7 @@ import FvTextSelect from '@/shared/components/FvTextSelect.vue'
 import FvTimer from '@/shared/components/FvTimer.vue'
 import FvNormalButton from '@/shared/components/FvNormalButton.vue'
 import FvPrimaryButton from '@/shared/components/FvPrimaryButton.vue'
+import FvSearchButton from '@/shared/components/FvSearchButton.vue'
 import FvIconButton from '@/shared/components/FvIconButton.vue'
 import FvAlertStrip from '@/shared/components/FvAlertStrip.vue'
 import { RAW_LOG_DOWNLOAD_LIMIT, useRawLogStore } from '../stores/rawLog'
@@ -179,9 +180,7 @@ const downloadTip = computed(() =>
 
           <div class="vui-rawlog-grid__actions">
             <FvNormalButton @click="onReset">{{ t('common.reset') }}</FvNormalButton>
-            <FvPrimaryButton :disabled="searchDisabled" @click="onSearch">
-              {{ t('common.search') }}
-            </FvPrimaryButton>
+            <FvSearchButton :disabled="searchDisabled" @click="onSearch" />
           </div>
         </div>
       </div>

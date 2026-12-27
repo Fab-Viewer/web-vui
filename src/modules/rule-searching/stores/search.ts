@@ -20,12 +20,10 @@ import { useCursorTable } from '../components/useCursorTable'
  * - 结果表 cursor 逐批（useCursorTable 适配 FvTable infinite；选中=多选，加载更多保留、Search/重置清空）；
  * - 候选六项走 systemMiscRequest（sys_misc/*，裸 string[]，silent 失败降级空候选）；
  * - 时间传参 14 位补 00（toApiTime14）；Min/Max Cost number 秒原样传（后端 ×1000）；
- * - Server Number 只在点 Search 那一刻校验（§2.8）；折叠区收起即清空（§2.6，本地记忆）；
+ * - Server Number 只在点 Search 那一刻校验（§2.8）；折叠区收起即清空（§2.6），展开状态默认收起不记忆（2026-12-25 用户定稿）；
  * - 列设置确认后不重查就地重渲（§3.3，本地记忆）。
  */
 
-/** 折叠开关状态记忆（§2.6：存浏览器本地） */
-const MORE_KEY = 'rule-searching.moreShown'
 /** 列设置记忆（§3.3：Lock Object / Call Sys 与可隐列勾选，存浏览器本地） */
 const COLUMNS_KEY = 'rule-searching.columns'
 
@@ -84,10 +82,10 @@ export const useSearchStore = defineStore('rule-searching', () => {
   // ===== 条件区（默认值见 §2.5「重置」） =====
   const filters = ref(defaultFilters())
 
-  const moreShown = ref(localStorage.getItem(MORE_KEY) === 'true')
+  // 展开状态不跨会话记忆，每次进页默认收起（2026-12-25 用户定稿，取代 §2.6「本地记忆」）
+  const moreShown = ref(false)
   function toggleMore() {
     moreShown.value = !moreShown.value
-    localStorage.setItem(MORE_KEY, String(moreShown.value))
     if (!moreShown.value) {
       // 收起那一刻立即清空这 4 项（§2.6）
       filters.value.ipaddress = ''
