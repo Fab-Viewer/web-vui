@@ -224,17 +224,17 @@ export default {
     // ===== 07 监控 Dashboard（Home 页钩子挂载、无权限管控，2026-12-24） =====
     dashboard: {
       title: '监控 Dashboard',
-      autoRefresh: 'Auto Refresh',
+      autoRefresh: '自动刷新',
       alarmTitle: '未解决报警',
-      alarmDetail: 'Alarm Detail',
+      alarmDetail: '报警详情',
       function: '功能',
-      loadingTitle: 'FAB / LIST Server Loading',
+      serverLoading: 'Server 负载',
+      fullscreen: '整屏显示',
+      exitFullscreen: '退出整屏',
       focusedEnv: '关注环境：{env}',
       noData: '暂无数据',
       updatedAt: '更新于 {time}',
       refreshFailed: '刷新失败',
-      zoomOut: '回退上一级',
-      resetZoom: '重置视图',
     },
   },
 }

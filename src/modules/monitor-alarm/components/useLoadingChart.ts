@@ -13,6 +13,8 @@ import { cssVar, type EChartsInstance } from '../utils/echarts'
  * - 粒度按「可见窗」自适应（1s → 5min 阶梯），分桶求和 + 空桶补 0（横轴时间连续）；
  * - `setInteractive(false)`（轮询中）：框选失效、视图恒等于全量窗口、不出滚动条；
  *   `setInteractive(true)`（停轮询）：窗口冻结，可框选 / 平移 / 回退 / 重置，只缩放已加载的数据、不接历史；
+ *   且图下缩放滑轨常驻（2026-12-27 用户定稿）；
+ *   且图下缩放滑轨常驻（2026-12-27 用户定稿）；
  * - option 整帧重建经回调交消费方（notMerge 全量替换），dataZoom 窗口由 option 内 startValue/endValue
  *   显式携带——无 dispatchAction 依赖、无事件回环。
  * ECharts 实例的生命周期（init / resize / dispose / 主题跟随）归 DashboardChartPanel，本控制器只管 option 与交互。
@@ -241,13 +243,13 @@ export function createLoadingChart(source: LoadingChartSource, cb: LoadingChartC
 
     return {
       animation: false,
-      grid: { left: GRID_LEFT, right: GRID_RIGHT, top: hasLegend ? 30 : 12, bottom: hasSlider ? 40 : 28 },
+      grid: { left: GRID_LEFT, right: GRID_RIGHT, top: hasLegend ? 30 : 12, bottom: hasSlider ? 48 : 28 },
       legend: hasLegend
         ? {
             type: 'scroll',
             top: 2,
-            left: 48,
-            right: 16,
+            // 图例水平居中（2026-12-27 用户定稿，TXN 负载报告 legendCenter 同档）
+            left: 'center',
             icon: 'roundRect',
             itemWidth: 12,
             itemHeight: 8,
@@ -301,19 +303,21 @@ export function createLoadingChart(source: LoadingChartSource, cb: LoadingChartC
         splitLine: { lineStyle: { color: split } },
       },
       series: seriesList,
-      // 横向滚动条：只平移不缩窗（缩窗 = 框选），仅停轮询且放大后出现
+      // 横向滚动条：只平移不缩窗（缩窗 = 框选），停轮询即常驻
       dataZoom: hasSlider
         ? [
             {
               type: 'slider',
               xAxisIndex: 0,
               filterMode: 'none',
-              zoomLock: true,
+              // 与 TXN 负载报告 slider:'always' 档同参（2026-12-27 用户定稿「要丝滑」）：
+              // 解锁 zoomLock——拖两端手柄即调可见窗宽；轨体 14→20（含 moveHandle 总高约 27）
+              zoomLock: false,
               brushSelect: false,
               showDetail: false,
               startValue: zoom.view.start,
               endValue: zoom.view.end,
-              height: 14,
+              height: 20,
               bottom: 4,
               borderColor: line,
               fillerColor: `color-mix(in srgb, ${primary} 12%, transparent)`,
@@ -332,7 +336,9 @@ export function createLoadingChart(source: LoadingChartSource, cb: LoadingChartC
     zoom.setFull(source.window())
     const viewSpan = zoom.view.end - zoom.view.start
     const range = zoom.renderRange(0.3)
-    const hasSlider = interactive && range.end - range.start > viewSpan + 1
+    // 滑轨常驻（2026-12-27 用户定稿，TXN 负载报告 slider:'always' 同口径）：
+    // 关闭 Auto Refresh（interactive）即显示，不再等放大后才出
+    const hasSlider = interactive
     lastRange = { ...range }
     cb.onOption(buildOption(viewSpan, range, hasSlider))
     cb.onState({ canZoomOut: interactive && zoom.canZoomOut })

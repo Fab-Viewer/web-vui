@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { reactive, shallowRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { EChartsCoreOption } from 'echarts/core'
 
 import FvCard from '@/shared/components/FvCard.vue'
+import FvIconButton from '@/shared/components/FvIconButton.vue'
 import DashboardChartPanel from './DashboardChartPanel.vue'
 import type { EChartsInstance } from '../utils/echarts'
 import { createLoadingChart, type LoadingChartController, type LoadingSeries, type TimeWindow } from './useLoadingChart'
@@ -15,6 +16,8 @@ import { createLoadingChart, type LoadingChartController, type LoadingSeries, ty
  * 数据 / 轮询 / 增量合并 / 关注环境过滤归父组件 MonitorDashboard；本组件只负责把 `groups` 画出来：
  * 每图一个 useLoadingChart 控制器（序列与窗口每次渲染现取，轮询推进窗口无须重建），
  * `zoomable`（= 停轮询）切换控制器的缩放开关——轮询中视图恒等于全量窗口，停轮询后窗口冻结可框选 / 平移 / 回退。
+ * 头行右缘单颗**整屏钮**（2026-12-27 用户定稿「整个卡片加全局，而不是每个图表加」）：
+ * 原生 Fullscreen API 把**整张 B 区卡**（两图）铺满浏览器，再点/Esc 退出；RO 自动重排图区。
  */
 const props = withDefaults(
   defineProps<{
@@ -29,13 +32,28 @@ const props = withDefaults(
     loading?: boolean
     failed?: boolean
     updatedAt?: string
-    /** 关注环境（非空 = 只显示这一个环境，标题旁注明） */
-    focusedEnv?: string
   }>(),
-  { loading: false, failed: false, updatedAt: '', focusedEnv: '' },
+  { loading: false, failed: false, updatedAt: '' },
 )
 
 const { t } = useI18n()
+
+/* ===== 整屏（全屏对象=本卡整体，一颗钮，2026-12-27 用户定稿） ===== */
+const cardRef = ref<InstanceType<typeof FvCard>>()
+const isFs = ref(false)
+const cardEl = (): HTMLElement | undefined => cardRef.value?.$el as HTMLElement | undefined
+
+function onFsChange(): void {
+  isFs.value = document.fullscreenElement === cardEl()
+}
+
+function toggleFs(): void {
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void cardEl()?.requestFullscreen()
+}
+
+onMounted(() => document.addEventListener('fullscreenchange', onFsChange))
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFsChange))
 
 /** 服务类别固定两类（后端同样只按这两类过滤） */
 const CATEGORIES = ['FAB', 'LIST'] as const
@@ -46,8 +64,6 @@ const keyOf = (env: string, category: string) => `${env}|${category}`
 const controllers = new Map<string, LoadingChartController>()
 /** 整帧 option（markRaw 引用；含 formatter 函数，不进响应式深代理） */
 const options = shallowRef<Record<string, EChartsCoreOption>>({})
-/** 各图「可回退」态（回退 / 重置钮启用依据） */
-const zoomState = reactive<Record<string, boolean>>({})
 
 function controllerOf(key: string): LoadingChartController {
   let ctrl = controllers.get(key)
@@ -58,9 +74,8 @@ function controllerOf(key: string): LoadingChartController {
         onOption: (option) => {
           options.value = { ...options.value, [key]: option }
         },
-        onState: (state) => {
-          zoomState[key] = state.canZoomOut
-        },
+        // 回退/重置钮已撤（2026-12-27 用户定稿），缩放态无消费方
+        onState: () => {},
       },
     )
     controllers.set(key, ctrl)
@@ -118,48 +133,95 @@ const status = () =>
 </script>
 
 <template>
-  <FvCard border class="dlp">
+  <FvCard ref="cardRef" border class="dlp">
+    <!-- 「FAB / LIST Server Loading」大标题撤除（2026-12-27 用户定稿），头行=状态（左）+ 整屏钮（右） -->
     <div class="dlp__head">
-      <span class="dlp__title">{{ t('monitorAlarm.dashboard.loadingTitle') }}</span>
-      <span v-if="focusedEnv" class="dlp__note">{{ t('monitorAlarm.dashboard.focusedEnv', { env: focusedEnv }) }}</span>
       <span v-if="status()" class="dlp__status" :class="{ 'dlp__status--error': failed }">{{ status() }}</span>
+      <div class="dlp__actions">
+        <v-tooltip location="bottom" :text="isFs ? t('monitorAlarm.dashboard.exitFullscreen') : t('monitorAlarm.dashboard.fullscreen')">
+          <template #activator="{ props: tip }">
+            <FvIconButton
+              v-bind="tip"
+              :icon="isFs ? 'fas fa-compress' : 'fas fa-expand'"
+              :label="isFs ? t('monitorAlarm.dashboard.exitFullscreen') : t('monitorAlarm.dashboard.fullscreen')"
+              @click="toggleFs"
+            />
+          </template>
+        </v-tooltip>
+      </div>
     </div>
 
     <div class="dlp__cards">
-      <FvCard v-for="cat in CATEGORIES" :key="cat" border class="dlp-card">
-        <div v-if="envs.length" class="dlp-card__charts">
+      <!-- 类别卡层撤除（2026-12-27 用户定稿）：DashboardChartPanel 外壳自带描边卡，
+           再套 FvCard 即双层框——图卡直接落进图列 -->
+      <template v-if="envs.length">
+        <template v-for="cat in CATEGORIES" :key="cat">
           <DashboardChartPanel
             v-for="env in envs"
             :key="keyOf(env, cat)"
-            :title="`${env} ${cat} Server Loading`"
+            :title="`${env} ${cat} ${t('monitorAlarm.dashboard.serverLoading')}`"
             :option="options[keyOf(env, cat)]"
-            :zoomable="zoomable"
-            :can-zoom-out="!!zoomState[keyOf(env, cat)]"
             :loading="loading"
             :empty="!hasData(keyOf(env, cat))"
             @ready="onReady(keyOf(env, cat), $event)"
             @dispose="onDispose(keyOf(env, cat))"
             @resize="renderAll"
             @theme-change="renderAll"
-            @zoom-out="controllers.get(keyOf(env, cat))?.zoomOut()"
-            @reset-zoom="controllers.get(keyOf(env, cat))?.resetZoom()"
           />
-        </div>
-        <div v-else class="dlp-card__empty">
-          {{ loading ? '' : t('monitorAlarm.dashboard.noData') }}
-        </div>
-      </FvCard>
+        </template>
+      </template>
+      <div v-else class="dlp__empty">
+        {{ loading ? '' : t('monitorAlarm.dashboard.noData') }}
+      </div>
     </div>
   </FvCard>
 </template>
 
 <style scoped>
+/* B 区卡吃满余高（2026-12-27 用户定稿：首页滚动只发生在本卡图列内部） */
 .dlp {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 10px 12px 12px;
   border-radius: var(--vui-radius-s);
+  overflow: hidden;
+}
+
+.dlp__head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dlp__actions {
+  margin-left: auto;
+}
+
+/* 整屏态：卡片铺满浏览器、底色随主题；两图各吃半屏高（host 行内 240 需 !important 压过） */
+.dlp:fullscreen {
+  border-radius: 0;
+  padding: 16px 20px 20px;
+  background: var(--vui-bg-container);
+}
+
+.dlp:fullscreen .dlp__cards {
+  grid-auto-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.dlp:fullscreen :deep(.dash-chart) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.dlp:fullscreen :deep(.dash-chart__host) {
+  flex: 1 1 auto;
+  height: auto !important;
 }
 
 .dlp__head {
@@ -168,19 +230,8 @@ const status = () =>
   gap: 12px;
 }
 
-.dlp__title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--vui-text);
-}
-
-.dlp__note {
-  font-size: 12px;
-  color: var(--vui-text-secondary);
-}
-
+/* 更新时间靠左（2026-12-27 用户定稿） */
 .dlp__status {
-  margin-left: auto;
   font-size: 12px;
   color: var(--vui-text-secondary);
 }
@@ -189,27 +240,23 @@ const status = () =>
   color: var(--vui-error);
 }
 
-/* 两张类别卡并排，窄屏自动换行 */
+/* 两张类别卡各占一整行（2026-12-27 用户定稿：FAB / LIST 拆两行、每图独立成行）；
+   本列是首页唯一纵向滚动区 */
 .dlp__cards {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+  grid-auto-rows: max-content;
+  grid-template-columns: 1fr;
   gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.dlp-card {
-  border-radius: var(--vui-radius-s);
-}
-
-/* 卡内按环境分图：窄卡自动换行 */
-.dlp-card__charts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
-  gap: 10px;
-  padding: 10px;
-}
-
-.dlp-card__empty {
+/* 环境列表为空的整卡空态：水平居中（2026-12-27 用户定稿；图卡遮罩空态本已居中） */
+.dlp__empty {
   padding: 24px 10px;
+  text-align: center;
   font-size: 13px;
   color: var(--vui-text-secondary);
 }

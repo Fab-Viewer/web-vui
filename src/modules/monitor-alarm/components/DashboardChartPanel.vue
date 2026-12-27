@@ -2,16 +2,18 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import FvIconButton from '@/shared/components/FvIconButton.vue'
 import FvSpinner from '@/shared/components/FvSpinner.vue'
 
 import { cssVar, echarts, type EChartsInstance } from '../utils/echarts'
 
 /**
  * Dashboard 图卡外壳（模块私有，2026-12-24；监控 Dashboard B 区请求数折线图用）：
- * 图标题 +（停轮询时）逐级回退 / 重置两钮 + echarts 实例生命周期（init / resize / dispose、html 主题类
- * MutationObserver 跟随）。option 由消费方整帧下发（props.option 换引用即 notMerge 全量替换）——
+ * 图标题 + echarts 实例生命周期（init / resize / dispose、html 主题类 MutationObserver 跟随）。
+ * option 由消费方整帧下发（props.option 换引用即 notMerge 全量替换）——
  * dataZoom 窗口等状态随 option 显式携带，控制器（useLoadingChart）不依赖 dispatchAction；本组件只管外壳与实例。
+ * 2026-12-27 用户定稿：图头「逐级回退 / 重置」两钮撤除（缩放交互仍由控制器在停轮询时开放框选/平移）；
+ * 整屏钮也不在本图卡上——挂在 B 区卡头行、全屏对象是整张 B 区卡（见 DashboardLoadingPanel，
+ * 用户定稿「整个卡片加全局，而不是每个图表加」）。
  * 与 performance-report 的 ChartPanel 同类、按用户定稿各自实现：这份没有「下载为图片」（文档 07 无此钮），
  * 多了空态遮罩。坑同源：**ready / dispose 事件直接携带实例句柄**——父模板 ref 晚于子 mounted，经 ref 取会扑空。
  */
@@ -20,16 +22,13 @@ const props = withDefaults(
     title: string
     /** 图高 px */
     height?: number
-    /** 显示逐级回退 / 重置两钮（停轮询后才可缩放） */
-    zoomable?: boolean
-    canZoomOut?: boolean
     loading?: boolean
     /** 空态：序列全无数据时盖「暂无数据」 */
     empty?: boolean
     /** 整帧 option（markRaw 引用） */
     option?: unknown
   }>(),
-  { height: 240, zoomable: false, canZoomOut: false, loading: false, empty: false, option: undefined },
+  { height: 240, loading: false, empty: false, option: undefined },
 )
 
 const emit = defineEmits<{
@@ -41,8 +40,6 @@ const emit = defineEmits<{
   resize: []
   /** 主题类切换（html.vui-light/vui-dark）→ 消费方重读令牌重渲染 */
   themeChange: []
-  zoomOut: []
-  resetZoom: []
 }>()
 
 const { t } = useI18n()
@@ -94,30 +91,6 @@ const maskBg = () => cssVar('--vui-bg-container', '#ffffff')
   <div class="dash-chart">
     <div class="dash-chart__head">
       <span class="dash-chart__title">{{ title }}</span>
-      <div v-if="zoomable" class="dash-chart__actions">
-        <v-tooltip location="bottom" :text="t('monitorAlarm.dashboard.zoomOut')">
-          <template #activator="{ props: tip }">
-            <FvIconButton
-              v-bind="tip"
-              icon="fas fa-rotate-left"
-              :label="t('monitorAlarm.dashboard.zoomOut')"
-              :disabled="!canZoomOut"
-              @click="emit('zoomOut')"
-            />
-          </template>
-        </v-tooltip>
-        <v-tooltip location="bottom" :text="t('monitorAlarm.dashboard.resetZoom')">
-          <template #activator="{ props: tip }">
-            <FvIconButton
-              v-bind="tip"
-              icon="fas fa-compress"
-              :label="t('monitorAlarm.dashboard.resetZoom')"
-              :disabled="!canZoomOut"
-              @click="emit('resetZoom')"
-            />
-          </template>
-        </v-tooltip>
-      </div>
     </div>
     <div ref="hostEl" class="dash-chart__host" :style="{ height: `${height}px` }" />
     <div v-if="loading" class="dash-chart__mask">
@@ -151,13 +124,6 @@ const maskBg = () => cssVar('--vui-bg-container', '#ffffff')
   font-weight: 600;
   color: var(--vui-text);
   white-space: nowrap;
-}
-
-.dash-chart__actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
 }
 
 .dash-chart__host {

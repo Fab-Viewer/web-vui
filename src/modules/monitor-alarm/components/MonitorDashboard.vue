@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 
+import FvCard from '@/shared/components/FvCard.vue'
 import FvSwitch from '@/shared/components/FvSwitch.vue'
 import DashboardAlarmPanel from './DashboardAlarmPanel.vue'
 import DashboardLoadingPanel from './DashboardLoadingPanel.vue'
@@ -248,13 +249,16 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="dash" :aria-label="t('monitorAlarm.dashboard.title')">
-    <div class="dash__head">
-      <span class="dash__title">{{ t('monitorAlarm.dashboard.title') }}</span>
-      <FvSwitch v-model="autoRefresh" :label="t('monitorAlarm.dashboard.autoRefresh')" />
-    </div>
+    <!-- 独立控制卡（2026-12-27 用户定稿）：关注环境（粗体同「未解决报警」标题档）+ Auto Refresh 全局开关；
+         开关状态在本组件（管 A/B 两区轮询） -->
+    <FvCard border class="dash__ctrl">
+      <span v-if="focusedEnv" class="dash__env">{{ t('monitorAlarm.dashboard.focusedEnv', { env: focusedEnv }) }}</span>
+      <FvSwitch v-model="autoRefresh" class="dash__ctrl-switch" :label="t('monitorAlarm.dashboard.autoRefresh')" />
+    </FvCard>
 
-    <!-- A 区：未解决报警按等级计数 + Alarm Detail 明细表 -->
+    <!-- A 区（顶部业务卡）：未解决报警按等级计数 + Alarm Detail 明细表 -->
     <DashboardAlarmPanel
+      class="dash__alarm"
       :priorities="priorities"
       :rows="alarmRows"
       :loading="alarmLoading"
@@ -262,7 +266,7 @@ onBeforeUnmount(() => {
       :updated-at="alarmUpdatedAt"
     />
 
-    <!-- B 区：FAB / LIST 各 Host IP 的 30 分钟请求数折线图；停轮询后可缩放 -->
+    <!-- B 区：FAB / LIST 各 Host IP 的 30 分钟请求数折线图，两类各占一整行；停轮询后可缩放 -->
     <DashboardLoadingPanel
       :groups="loadingGroups"
       :envs="displayedEnvs"
@@ -271,34 +275,56 @@ onBeforeUnmount(() => {
       :loading="loadingLoading"
       :failed="loadingFailed"
       :updated-at="loadingUpdatedAt"
-      :focused-env="focusedEnv"
     />
   </section>
 </template>
 
 <style scoped>
-/* 首页内容区自然高度（不足撑满 / 超出滚动由布局层提供）；卡片间 3px 隙（页面卡片同口径） */
+/* 卡片间 3px 隙（页面卡片同口径）；撑满宿主 section */
 .dash {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.dash__head {
+/* 控制卡：关注环境 + Auto Refresh 一行，开关贴右缘 */
+.dash__ctrl {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 36px;
-  padding: 0 4px;
+  padding: 10px 12px;
+  border-radius: var(--vui-radius-s);
 }
 
-.dash__title {
+/* 关注环境文案：与「未解决报警」标题同档粗体（14px / 600） */
+.dash__env {
   font-size: 14px;
   font-weight: 600;
   color: var(--vui-text);
 }
 
-.dash__head > :last-child {
+.dash__ctrl-switch {
   margin-left: auto;
+}
+
+/* 控制卡与 A 区卡固定不缩（纵向滚动全归 B 区图卡内部） */
+.dash__ctrl,
+.dash__alarm {
+  flex: 0 0 auto;
+}
+</style>
+
+<style>
+/* 满高链（2026-12-27 用户定稿：首页不整页滚，纵向滚动只发生在 B 区图卡内部）。
+   HomeView 文件不动——模块内全局样式让宿主 section 参与 .vui-content 高度链
+   （等价其他页面根节点的 vui-fill，见 tokens.css `.vui-content > .vui-fill`；
+   耦合点=宿主 section 的 aria-label="Home"，若其改结构此处失效、首页回退为整页滚动） */
+.vui-content > section[aria-label='Home'] {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 </style>
