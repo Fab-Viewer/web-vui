@@ -14,6 +14,7 @@ import { fetchMiscEnvList } from '@/api/telemetry-hub/requests/systemMiscRequest
 import type { MESRuleDailySummaryDto } from '@/api/telemetry-hub/types/ruleDailyTypes'
 import FvAlertStrip from '@/shared/components/FvAlertStrip.vue'
 import FvCard from '@/shared/components/FvCard.vue'
+import FvMenuList from '@/shared/components/FvMenuList.vue'
 import FvNormalButton from '@/shared/components/FvNormalButton.vue'
 import FvRadio from '@/shared/components/FvRadio.vue'
 import FvRadioGroup from '@/shared/components/FvRadioGroup.vue'
@@ -35,6 +36,11 @@ const MAX_SPAN_DAYS = 30
 const COST_COLS = ['sum', 'average', 'min', 'max', 'p98', 'p95', 'p90', 'p50'] as const
 /** 耗时列显示：秒、3 位小数（ServerRuleReportView.fmt 同口径） */
 const fmt = (v: number | undefined): string => (v == null ? '' : (Math.round(v * 1000) / 1000).toString())
+/** 行日期 wire8（yyyyMMdd）→ 'YYYY-MM-DD' 展示（2026-12-28 用户定稿：对齐模块1 表格时间格式；
+ *  wire 只转展示、导出仍取原值——doc01 Top 500 fmtWire14 同口径） */
+function fmtDate8(v: string): string {
+  return v.length === 8 ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : v
+}
 
 const { t } = useI18n()
 
@@ -49,17 +55,12 @@ const ruleNameInput = ref('')
 const CHART_BASE_KEYS = ['SUM', 'AVERAGE', 'MAX', 'P98', 'P95', 'P90', 'P50', 'MIN'] as const
 type ChartBaseKey = (typeof CHART_BASE_KEYS)[number]
 const chartBaseOn = ref<ChartBaseKey>(CHART_BASE_KEYS[0])
-/** 下拉展示=col 译名（字符串候选）。VAutocomplete 对「挂载前预设 model + 对象 items」不回显 title
- *  （只显原始 value，2026-12-28 实测），故用译名字符串做候选 + computed 双向映射回 key */
+/** 菜单项=col 译名（随界面语言翻译），当前项挂勾选（2026-12-28 用户定稿：FvMenuList 菜单格式
+ *  替代下拉字段——平时只显示粗体的当前值文字，点击开菜单选择，默认第一项 SUM） */
 const baseLabel = (k: ChartBaseKey) => t(`perfReport.ruleDaily.col.${k.toLowerCase()}`)
-const chartBaseOptions = computed(() => CHART_BASE_KEYS.map(baseLabel))
-const chartBaseLabel = computed<string>({
-  get: () => baseLabel(chartBaseOn.value),
-  set: (label) => {
-    const k = CHART_BASE_KEYS.find((x) => baseLabel(x) === label)
-    if (k) chartBaseOn.value = k
-  },
-})
+const chartBaseMenuItems = computed(() =>
+  CHART_BASE_KEYS.map((k) => ({ key: k, label: baseLabel(k), active: chartBaseOn.value === k })),
+)
 const CHART_BASE_FIELD: Record<ChartBaseKey, keyof MESRuleDailySummaryDto> = {
   SUM: 'sum',
   AVERAGE: 'average',
@@ -361,15 +362,27 @@ async function exportExcel(): Promise<void> {
             :height="300"
             :option="chartOption"
           >
-            <!-- Chart Base On（2026-12-27 用户定稿）：与下载钮同排、图头左缘（与图表左缘对齐）；
-                 无 Label、默认第一项、仅 Multi 态 -->
+            <!-- Chart Base On（2026-12-28 用户定稿改菜单格式）：与下载钮同排、图头左缘（与图表左缘对齐）；
+                 触发器=粗体当前值文字（FvNormalButton text 档），FvMenuList 弹菜单、当前项勾选；
+                 默认第一项、仅 Multi 态 -->
             <template v-if="mode === 'multi'" #head-left>
-              <FvTextSelect
-                v-model="chartBaseLabel"
-                :items="chartBaseOptions"
-                hide-details
-                class="prd-result__base"
-              />
+              <FvMenuList
+                :items="chartBaseMenuItems"
+                location="bottom start"
+                @select="chartBaseOn = $event as ChartBaseKey"
+              >
+                <template #activator="{ props: menuProps }">
+                  <FvNormalButton
+                    v-bind="menuProps"
+                    variant="text"
+                    color="primary"
+                    size="small"
+                    class="prd-result__base"
+                  >
+                    {{ baseLabel(chartBaseOn) }}
+                  </FvNormalButton>
+                </template>
+              </FvMenuList>
             </template>
           </ChartPanel>
         </div>
@@ -383,7 +396,12 @@ async function exportExcel(): Promise<void> {
             :page-index="tablePageIndex"
             @update:page-index="onPageIndexChange"
           >
-            <FvTableHeader :title="t('perfReport.ruleDaily.col.date')" data-key="date" />
+            <!-- 日期列（2026-12-28 用户定稿）：wire8 只转展示，格式对齐模块1 表格时间（Top 500 同口径） -->
+            <FvTableHeader :title="t('perfReport.ruleDaily.col.date')" data-key="date" header-type="custom">
+              <template #default="{ item }">
+                <span class="vui-mono text-no-wrap">{{ fmtDate8((item as MESRuleDailySummaryDto).date) }}</span>
+              </template>
+            </FvTableHeader>
             <FvTableHeader :title="t('perfReport.ruleDaily.col.ruleName')" data-key="ruleName" />
             <FvTableHeader :title="t('perfReport.ruleDaily.col.count')" data-key="count" align="end" />
             <!-- 8 个耗时列（秒）：fmt 3 位小数（真实后端 average 为完整浮点，2026-12-23 联调；ServerRuleReportView 同口径） -->
@@ -483,12 +501,10 @@ async function exportExcel(): Promise<void> {
   font-size: 13px;
   color: var(--vui-text-secondary);
 }
-/* 无 Label 下拉：抹掉 tokens 预留的 24px 上置 Label 区与字段外距（RuleLogDialog 同修） */
+/* Chart Base On 菜单触发器（2026-12-28 用户定稿）：仅粗体文字、无字段壳 */
 .prd-result__base {
-  width: 140px;
-  flex: 0 0 auto; /* 压掉字段默认的 flex:1 1 auto 拉伸（否则 width 只作 basis 被撑满整行） */
-  padding-top: 0;
-  margin: 0;
+  flex: 0 0 auto;
+  font-weight: 600;
 }
 .prd-result__chart {
   flex: 0 0 auto;
