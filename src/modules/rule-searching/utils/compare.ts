@@ -1,11 +1,13 @@
 /**
- * 对比区比对纯函数（模块 1 · 功能 2，doc 02 §4.2，2026-12-16）：
+ * 对比区比对纯函数（模块 1 · 功能 2，doc 02 §4.2，2026-12-16；下框比对口径 2026-12-28 用户定稿改版）：
  * - 上框（请求消息）：KV 形态按 Key 严格相等对齐（不按别名归一）、行序=Key 字典序；
  *   XML 形态只保留 XMLDATA、格式化每标签一行（开/闭各一行、结构行保留、值挂开标签行），
  *   按标签名对齐（同名标签合一行，重复出现取首值——样例 B 的 slotInfo 多重复组不展开）；
  *   单侧缺 = 留空且算差异；两侧值不等 = 差异标红。
- * - 下框（完整日志）：行号逐行对齐（原始行号，折行不算新行）、短侧留空行补齐、
- *   同一行号两侧内容不等或单侧缺 = 两侧都标差。
+ * - 下框（完整日志）：行号逐行对齐（原始行号，折行不算新行）、短侧留空行补齐；
+ *   差异判定（2026-12-28 用户定稿）：正则判行首带「MM/DD/YY」形态日期的行，只比第 3 个
+ *   冒号后的文本（时间戳+来源段两侧天然不同，整行比对必全红）；未命中日期前缀的行
+ *   （续行/堆栈行等）不裁剪、整行参与比对。
  * 两侧形态一般一致（同为 KV 或同为 XML），不设混合形态对齐规则——形态不一致显失败态。
  */
 
@@ -103,18 +105,36 @@ export interface LogDiffRow {
   no: number
   source: string | null
   target: string | null
-  /** 同一行号两侧内容不等或单侧缺（缺=diff） */
+  /** 同一行号两侧「第 3 个冒号后文本」不等或单侧缺（缺=diff；2026-12-28 用户定稿口径） */
   diff: boolean
 }
 
-/** 下框比对：首行之外的原文逐行号对齐、短侧留空行补齐 */
+/** 完整日志行的比对载荷（2026-12-28 用户定稿）：先用正则判行首是否带「MM/DD/YY」形态日期——
+ *  命中（如 12/18/26 15:18:49.82 QUERYsrv.1:）才从第 3 个冒号后取文本（日期 2 个+来源 1 个），
+ *  前缀两侧天然不同不参与比对；未命中（续行/堆栈行等）不裁剪、整行参与比对；
+ *  命中但冒号不足 3 个的行整行兜底 */
+const LOG_DATE_PREFIX_RE = /^\s*\d{2}\/\d{2}\/\d{2}(?!\d)/
+
+export function logComparePayload(line: string): string {
+  if (!LOG_DATE_PREFIX_RE.test(line)) return line
+  let idx = -1
+  for (let n = 0; n < 3; n++) idx = line.indexOf(':', idx + 1)
+  return idx === -1 ? line : line.slice(idx + 1)
+}
+
+/** 下框比对：首行之外的原文逐行号对齐、短侧留空行补齐；差异只看比对载荷（第 3 个冒号后文本） */
 export function compareLogs(sourceLines: string[], targetLines: string[]): LogDiffRow[] {
   const n = Math.max(sourceLines.length, targetLines.length)
   const rows: LogDiffRow[] = []
   for (let i = 0; i < n; i++) {
     const s = i < sourceLines.length ? (sourceLines[i] ?? '') : null
     const t2 = i < targetLines.length ? (targetLines[i] ?? '') : null
-    rows.push({ no: i + 1, source: s, target: t2, diff: s !== t2 })
+    rows.push({
+      no: i + 1,
+      source: s,
+      target: t2,
+      diff: s === null || t2 === null ? true : logComparePayload(s) !== logComparePayload(t2),
+    })
   }
   return rows
 }
