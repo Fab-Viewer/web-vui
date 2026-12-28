@@ -326,12 +326,14 @@ function onRowClick(row: Row, e: MouseEvent) {
 </template>
 
 <style scoped>
-/* 字段标题行（2026-11-11）：label 风格与 FvTextInput label 同档（13px/次要色） */
+/* 字段标题行（2026-11-11）：label 风格与 FvTextInput label 同档（13px/次要色）。
+   左外距 3px 退役（2026-12-28）：旧值随字段族 3px 左右外距对齐，字段族弹窗内归零后
+   标题行与自身列表框/相邻字段框同齐内容缘（消费方现均在弹窗内，见 FvBaseDialog 对齐规格） */
 .fv-str-list__head {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 4px 3px;
+  margin: 0 0 4px;
 }
 
 .fv-str-list__label {

@@ -396,12 +396,25 @@ defineExpose({ resetDrag })
   overflow: hidden;
 }
 
-/* 按钮区：右对齐 */
+/* 字段族左右外距弹窗内归零（2026-12-28 用户定稿对齐规格）：tokens.css 字段间距规格
+   给三控件全局 3px 左右外距，框缘因此缩进正文内容缘 3px、与按钮缘错 7px——
+   弹窗内归零使框缘=正文内容缘=按钮缘（ResolveAlarmDialog 2026-12-27 单点定稿升为基座全局）。
+   仅横向外距，上下 3px/7px 纵向节奏不动 */
+.vui-base-dialog__body :deep(.fv-text-input),
+.vui-base-dialog__body :deep(.fv-text-select),
+.vui-base-dialog__body :deep(.fv-timer) {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* 按钮区：右对齐。横向外距与正文区同为 16px（2026-12-28 用户定稿对齐规格）：
+   正文最右控件右缘 = 最右按钮右缘；最左有按钮时左缘亦与正文左缘同线——
+   三区（标题/正文/按钮）统一 16px 内容沟 */
 .vui-base-dialog__actions {
   flex: none;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 8px 12px 12px;
+  padding: 8px 16px 12px;
 }
 </style>

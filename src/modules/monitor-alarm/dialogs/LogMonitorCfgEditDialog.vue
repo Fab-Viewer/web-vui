@@ -396,7 +396,8 @@ async function cancel() {
 
 .lmc-edit__tabs {
   flex: none;
-  margin: 4px 3px 0;
+  /* 横向外距 3px 退役（2026-12-28）：随字段族弹窗内归零，弹窗内容统一齐 16px 内容缘 */
+  margin: 4px 0 0;
 }
 
 .lmc-edit__scroll {
@@ -424,6 +425,6 @@ async function cancel() {
 /* 交叉校验实时红字（文档 §3.3：inline red error text） */
 
 .lmc-edit__alarm {
-  padding: 10px 3px 0;
+  padding: 10px 0 0;
 }
 </style>

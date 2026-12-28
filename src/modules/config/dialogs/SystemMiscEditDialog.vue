@@ -358,9 +358,11 @@ async function cancel() {
   color: var(--vui-text-secondary);
 }
 
-/* 灰底描述条（控件之上、双页签共见，2026-11-10 用户定稿） */
+/* 灰底描述条（控件之上、双页签共见，2026-11-10 用户定稿）。
+   横向外距 3px 退役（2026-12-28）：旧值随字段族 3px 左右外距对齐，字段族弹窗内归零后
+   弹窗内容统一齐 16px 内容缘（见 FvBaseDialog 对齐规格） */
 .sm-edit__desc {
-  margin: 0 3px 8px;
+  margin: 0 0 8px;
   padding: 6px 10px;
   border-radius: var(--vui-radius-s);
   background: var(--vui-fill-alter);
@@ -380,7 +382,7 @@ async function cancel() {
 
 .sm-edit__tabs {
   flex: none;
-  margin: 4px 3px 0;
+  margin: 4px 0 0;
 }
 
 .sm-edit__body {
@@ -395,15 +397,15 @@ async function cancel() {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 4px 3px;
+  padding: 4px 0;
 }
 
 .sm-edit__json {
-  padding: 4px 3px 0;
+  padding: 4px 0 0;
 }
 
 .sm-edit__error {
-  margin: 8px 3px 0;
+  margin: 8px 0 0;
   font-size: 12px;
   color: var(--vui-error);
 }
