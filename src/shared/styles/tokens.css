@@ -254,27 +254,13 @@ html.vui-dark .vui-base-overlay .v-overlay__scrim {
   border-radius: 0;
 }
 
-/* ===== 焦点环（§2.7：仅 focus-visible，2px 主色 + 1px 间距）。
-   2026-12-28 用户报告「Tab 焦点控件多出一条边框/侧栏左上印痕」修复定稿（两轮）：
-   ① 浏览器默认焦点轮廓一律摘除（outline:none 基线）——此前只停掉本文件的环、
-     UA 默认轮廓照画，v-list 容器/控件的印痕与双框依旧；
-   ② 主色环只给「无自有边框且无被压制的 overlay 指示」的元素：导航菜单行
-    （v-list-item——全局交互基线压掉了 Vuetify states 浮层，行级环是键盘导航
-     唯一指示；行无自有边框，环不算双框）与原生控件家族（轮播圆点/色块/拖拽
-     浮球/FvTimer 时钟钮/FvTab 项等，AGENTS 十处清单口径）；
-   ③ 排除组（自带指示或不该画环，outline:none 基线压掉 UA 轮廓）：v-btn、
-     v-field（聚焦主色描边 2026-10-18）、v-chip/v-selection-control、v-list
-     （容器 tabindex=0 是 Vuetify 遗留 tab 停靠点，画环=侧栏左缘+顶部印痕根因）、
-     input/textarea/select（字段描边/FvTimer 分段自有态，10-14 定稿） */
+/* ===== 焦点环退役（2026-12-28 用户三轮反馈定稿：双框 → 印痕 → 按钮痕迹，结论=焦点一律不画环）：
+   浏览器默认焦点轮廓 + 自定义主色环全站摘除，focus-visible 恒 outline:none。
+   聚焦指示归各控件自有态：字段=聚焦主色描边（10-18 口径）、FvTimer=分段自有态、
+   Vuetify states 浮层已被下方全局交互基线压制（2026-10-14 既有约定）。
+   原 §2.7 焦点环规格（2px 主色 + 1px 间距）就此退役——文档滞后，以本条为准 */
 .v-application :focus-visible {
   outline: none;
-}
-.v-application :focus-visible:not(
-  input, textarea, select, [contenteditable],
-  .v-btn, .v-field, .v-selection-control, .v-chip, .v-list
-) {
-  outline: 2px solid var(--vui-primary);
-  outline-offset: 1px;
 }
 
 /* ===== 全局交互基线（用户定稿 2026-10-14）：按钮 / 图标 / 菜单项悬停一律不变底色，

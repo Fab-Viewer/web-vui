@@ -182,11 +182,7 @@ watch([model, () => props.items], () => void nextTick(morph))
   cursor: not-allowed;
 }
 
-.fv-tab__item:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
-  outline-offset: -2px;
-  border-radius: 6px;
-}
+/* 焦点环退役（2026-12-28 用户定稿，tokens.css 同批）：页签项键盘聚焦不再画环 */
 
 /* 底部滑块：高 6px、端头半径=高/2（左右半圆，收缩到宽 6px 即实心圆）；
    left/width 过渡时长与缓动由 JS 按三段式逐段下发（dur/ease 内联样式） */
