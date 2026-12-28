@@ -16,7 +16,7 @@ import FvCard from '@/shared/components/FvCard.vue'
 import FvSearchButton from '@/shared/components/FvSearchButton.vue'
 import FvTextSelect from '@/shared/components/FvTextSelect.vue'
 import FvTimer from '@/shared/components/FvTimer.vue'
-import { minutesAgo, nowMinute, toApiTime14, validateTimeRangeHours } from '@/shared/utils/time'
+import { linkTimeRange, minutesAgo, nowMinute, toApiTime14, validateTimeRangeHours } from '@/shared/utils/time'
 
 import ChartPanel from '../components/ChartPanel.vue'
 import { createSeriesChart, type SeriesChartController } from '../components/useSeriesChart'
@@ -31,6 +31,8 @@ const { t } = useI18n()
 
 const start = ref(minutesAgo(60))
 const end = ref(nowMinute())
+// 时间对自动联动（2026-12-28 用户定稿）：改开始超上限（1 小时）→ 结束=开始+上限；改结束超限 → 开始=结束−上限
+linkTimeRange(start, end, MAX_SPAN_HOURS * 60)
 const env = ref('')
 const envItems = ref<string[]>([])
 const loading = ref(false)

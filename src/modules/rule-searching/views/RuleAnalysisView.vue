@@ -21,7 +21,7 @@ import FvPrimaryButton from '@/shared/components/FvPrimaryButton.vue'
 import FvSearchButton from '@/shared/components/FvSearchButton.vue'
 import FvAlertStrip from '@/shared/components/FvAlertStrip.vue'
 import FvEllipsisCopy from '@/shared/components/FvEllipsisCopy.vue'
-import { msToSeconds, validateTimeRange } from '@/shared/utils/time'
+import { linkTimeRange, msToSeconds, validateTimeRange } from '@/shared/utils/time'
 import ColumnSettingsDrawer from '../components/ColumnSettingsDrawer.vue'
 import RuleCompareDialog from '../dialogs/RuleCompareDialog.vue'
 import { buildResultColumns, cellText, TID_MAX_CHARS } from '../components/resultColumns'
@@ -78,6 +78,12 @@ onMounted(() => {
 
 // ===== Source 检索（Environment/TID 必填；时间 ≤1 天即时校验 §2.3） =====
 const sourceTimeIssues = computed(() => validateTimeRange(sourceFilters.value.startTime, sourceFilters.value.endTime))
+// 时间对自动联动（2026-12-28 用户定稿）：改开始超上限（1 天）→ 结束=开始+上限；改结束超限 → 开始=结束−上限
+linkTimeRange(
+  computed({ get: () => sourceFilters.value.startTime, set: (v) => (sourceFilters.value.startTime = v) }),
+  computed({ get: () => sourceFilters.value.endTime, set: (v) => (sourceFilters.value.endTime = v) }),
+  24 * 60,
+)
 const sourceStartErrors = computed(() =>
   sourceTimeIssues.value.filter((i) => i.field === 'start' || i.field === 'both').map((i) => t(i.key)),
 )
@@ -105,6 +111,12 @@ function onSearchSource() {
 const targetEnabled = computed(() => sourceSelected.value !== null)
 
 const targetTimeIssues = computed(() => validateTimeRange(targetFilters.value.startTime, targetFilters.value.endTime))
+// 时间对自动联动（同 Source 卡：1 天上限，超限自动拉回另一侧）
+linkTimeRange(
+  computed({ get: () => targetFilters.value.startTime, set: (v) => (targetFilters.value.startTime = v) }),
+  computed({ get: () => targetFilters.value.endTime, set: (v) => (targetFilters.value.endTime = v) }),
+  24 * 60,
+)
 const targetStartErrors = computed(() =>
   targetTimeIssues.value.filter((i) => i.field === 'start' || i.field === 'both').map((i) => t(i.key)),
 )

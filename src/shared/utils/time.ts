@@ -1,3 +1,5 @@
+import { watch, type Ref } from 'vue'
+
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 
@@ -82,6 +84,40 @@ export function validateTimeRangeHours(start: string, end: string, maxSpanHours:
   return minutes > maxSpanHours * 60
     ? [{ field: 'both', key: 'validation.timeSpanHours', params: { hours: maxSpanHours } }]
     : []
+}
+
+/**
+ * 时间对自动联动（2026-12-28 用户定稿）：一侧调整后若两侧跨度超过上限，把另一侧拉回合规——
+ * 改开始超限 → 结束 = 开始 + 上限；改结束超限 → 开始 = 结束 − 上限。
+ * 仅两侧均为合法分钟值且确实超限时返回新对（上限取等号合规、不触发）；否则返回 null。
+ * 时间顺序违规（开始 > 结束但跨度未超限）不在此处理，仍走 validateTimeRange 的红 Hint。
+ */
+export function autoAdjustTimeRange(
+  changed: 'start' | 'end',
+  start: string,
+  end: string,
+  maxSpanMinutes: number,
+): { start: string; end: string } | null {
+  if (!isValidMinute(start) || !isValidMinute(end)) return null
+  const s = dayjs(start, MINUTE_FORMAT, true)
+  const e = dayjs(end, MINUTE_FORMAT, true)
+  if (e.diff(s, 'minute') <= maxSpanMinutes) return null
+  return changed === 'start'
+    ? { start, end: s.add(maxSpanMinutes, 'minute').format(MINUTE_FORMAT) }
+    : { start: e.subtract(maxSpanMinutes, 'minute').format(MINUTE_FORMAT), end }
+}
+
+/** 时间对联动落地（各查询卡消费）：双向 watch——一侧变更超限即写回另一侧。
+ *  修正后跨度恰等于上限，反向 watch 再入不触发，无循环；重置回默认短窗同样不触发。 */
+export function linkTimeRange(start: Ref<string>, end: Ref<string>, maxSpanMinutes: number): void {
+  watch(start, (v) => {
+    const adj = autoAdjustTimeRange('start', v, end.value, maxSpanMinutes)
+    if (adj) end.value = adj.end
+  })
+  watch(end, (v) => {
+    const adj = autoAdjustTimeRange('end', start.value, v, maxSpanMinutes)
+    if (adj) start.value = adj.start
+  })
 }
 
 /**

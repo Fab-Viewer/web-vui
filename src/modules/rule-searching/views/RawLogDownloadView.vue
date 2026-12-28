@@ -20,7 +20,7 @@ import FvSearchButton from '@/shared/components/FvSearchButton.vue'
 import FvIconButton from '@/shared/components/FvIconButton.vue'
 import FvAlertStrip from '@/shared/components/FvAlertStrip.vue'
 import { RAW_LOG_DOWNLOAD_LIMIT, useRawLogStore } from '../stores/rawLog'
-import { validateTimeRange } from '@/shared/utils/time'
+import { linkTimeRange, validateTimeRange } from '@/shared/utils/time'
 
 import type { RawLogFileDto } from '@/api/telemetry-hub/types/rawLogTypes'
 
@@ -44,7 +44,14 @@ onMounted(() => {
 })
 
 // ===== 时间 ≤3 天即时校验（§2.3；validateTimeRange maxSpanDays 参数化） =====
-const timeIssues = computed(() => validateTimeRange(filters.value.startTime, filters.value.endTime, 3))
+const MAX_SPAN_DAYS = 3
+const timeIssues = computed(() => validateTimeRange(filters.value.startTime, filters.value.endTime, MAX_SPAN_DAYS))
+// 时间对自动联动（2026-12-28 用户定稿）：改开始超上限（3 天）→ 结束=开始+上限；改结束超限 → 开始=结束−上限
+linkTimeRange(
+  computed({ get: () => filters.value.startTime, set: (v) => (filters.value.startTime = v) }),
+  computed({ get: () => filters.value.endTime, set: (v) => (filters.value.endTime = v) }),
+  MAX_SPAN_DAYS * 24 * 60,
+)
 // 词条带命名插值（timeSpanDays 的 {days}）：params 必须一并交给 t——漏传时天数渲染为空，
 // 提示词成了「时间范围不能超过  天」（2026-12-24 用户报）
 const startErrors = computed(() =>

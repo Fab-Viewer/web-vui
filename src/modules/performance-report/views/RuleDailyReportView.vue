@@ -26,7 +26,7 @@ import FvTableHeader from '@/shared/components/FvTableHeader.vue'
 import FvTextSelect from '@/shared/components/FvTextSelect.vue'
 import FvTextInput from '@/shared/components/FvTextInput.vue'
 import FvTimer from '@/shared/components/FvTimer.vue'
-import { minutesAgo, nowMinute, toApiTime14, validateTimeRange } from '@/shared/utils/time'
+import { linkTimeRange, minutesAgo, nowMinute, toApiTime14, validateTimeRange } from '@/shared/utils/time'
 import type { EChartsCoreOption } from 'echarts/core'
 
 import ChartPanel from '../components/ChartPanel.vue'
@@ -49,6 +49,8 @@ const { t } = useI18n()
 /* ===== 搜索条件 ===== */
 const start = ref(minutesAgo(60))
 const end = ref(nowMinute())
+// 时间对自动联动（2026-12-28 用户定稿）：改开始超上限（30 天）→ 结束=开始+上限；改结束超限 → 开始=结束−上限
+linkTimeRange(start, end, MAX_SPAN_DAYS * 24 * 60)
 const env = ref('')
 const envItems = ref<string[]>([])
 const mode = ref<'single' | 'multi'>('single')

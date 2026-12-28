@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import {
   isValidCostValue,
   isValidStarPattern,
+  linkTimeRange,
   normalizeServerNumbers,
   validateTimeRange,
 } from '@/shared/utils/time'
@@ -36,6 +37,14 @@ const startErrors = computed(() =>
 )
 const endErrors = computed(() =>
   timeIssues.value.filter((i) => i.field === 'end' || i.field === 'both').map((i) => t(i.key)),
+)
+
+// 时间对自动联动（2026-12-28 用户定稿）：改开始超上限（validateTimeRange 缺省 1 天）→ 结束=开始+上限；
+// 改结束超限 → 开始=结束−上限。上限取等号合规；顺序违规仍走红 Hint 不自动拉。
+linkTimeRange(
+  computed({ get: () => filters.value.startTime, set: (v) => (filters.value.startTime = v) }),
+  computed({ get: () => filters.value.endTime, set: (v) => (filters.value.endTime = v) }),
+  24 * 60,
 )
 
 // Rule Name 精确比对不支持模糊（doc 01 §2.2 定稿）——星号校验仅 EQP / Carrier / Lot 三框（§2.2）
