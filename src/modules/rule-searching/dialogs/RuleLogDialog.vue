@@ -17,8 +17,8 @@ import type { MESRuleInfoDto } from '@/api/telemetry-hub/types/ruleInfoTypes'
  * Rule Info Detail 弹窗（模块 1 · 功能 1 §4.2，doc 01 冻结契约，2026-12-16 重写）：
  * 经 openInteractiveDialog 打开；日志游标逐批（blockId+startTime+cursor，每批 500，
  * cursor 空=翻页结束）、全局过滤仅作用于已加载部分、重开从头加载（宿主全新挂载）。
- * 底部：成因分析（暂存禁用）/ 全量下载（**cursor 空且有 DownloadAllLog 权限才出现**——
- * 接口 11 后端拼 zip，文件名后端定名优先）/ 退出。
+ * 底部：成因分析（暂存禁用）/ 全量下载（**有 DownloadAllLog 权限即恒现**——2026-12-28
+ * 用户定稿：接口 11 是独立接口、后端拼 zip 文件名后端定名优先，不必等弹窗游标拉完）/ 退出。
  * 2026-12-24 用户定稿二批：标题居中（center-title）；日志行左侧加**原始行号**
  * （行号不入选区不参与复制）。
  * 2026-12-24 二批追加（查找交互定稿）：搜索框后三枚工具钮——**Aa 大小写开关**
@@ -132,7 +132,7 @@ function gotoHit(delta: 1 | -1) {
   })
 }
 
-// ===== 全量下载（接口 11）：cursor 空（翻页结束）+ DownloadAllLog 权限才出现（§1.1 / §4.2） =====
+// ===== 全量下载（接口 11）：独立接口不等弹窗游标拉完，有 DownloadAllLog 权限即恒现（2026-12-28 用户定稿） =====
 const downloading = ref(false)
 async function downloadAll() {
   if (downloading.value) return
@@ -228,8 +228,8 @@ async function downloadAll() {
       <FvNormalButton variant="text" disabled class="fv-rule-log__cause">
         {{ t('ruleSearch.ruleLog.rootCause') }}
       </FvNormalButton>
-      <!-- 全量下载：翻页结束 + 权限才出现（无权限不出现 §1.1） -->
-      <FvNormalButton v-if="finished && canDownloadAllLog" variant="outlined" :disabled="downloading" @click="downloadAll">
+      <!-- 全量下载：有权限即恒现（接口 11 独立、不等弹窗游标拉完 2026-12-28；无权限不出现 §1.1） -->
+      <FvNormalButton v-if="canDownloadAllLog" variant="outlined" :disabled="downloading" @click="downloadAll">
         {{ t('common.fullDownload') }}
       </FvNormalButton>
       <FvNormalButton @click="open = false">{{ t('common.close') }}</FvNormalButton>
