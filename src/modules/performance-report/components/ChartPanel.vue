@@ -148,14 +148,17 @@ defineExpose({ getInstance: () => instRef.value, getHost: () => hostEl.value })
 }
 .perf-chart__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   padding: 10px 12px 0;
 }
+/* 标题两行堆叠（2026-12-28 用户定稿）：粗体主标题一行、非粗体副标题换行到次行（此页中/右图副标题
+   = 选中行 Rule Name，内联排会被顶宽；全模块仅本页传 subtitle，其余四页不受影响） */
 .perf-chart__titles {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
 }
 .perf-chart__title {

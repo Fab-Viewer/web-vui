@@ -259,7 +259,7 @@ function buildTop500(ro: QueryMESServerRulePerTop500Ro): MESServerRulePerTop500D
     const costBreakDown: MESServerRulePerTop500Dto['costBreakDown'] = []
     if (totalLocked > 0) costBreakDown.push({ item: 'LOCK', group: pick(LOCK_GROUPS, rand), summary: totalLocked })
     if (totalCalled > 0) costBreakDown.push({ item: 'CALL', group: pick(CALL_SYSTEMS, rand), summary: totalCalled })
-    rows.push({
+    const row: MESServerRulePerTop500Dto = {
       startTime: startWire,
       endTime: msToWire(startRowMs + Math.round(cost * 1000)),
       serverId,
@@ -275,9 +275,18 @@ function buildTop500(ro: QueryMESServerRulePerTop500Ro): MESServerRulePerTop500D
       blockId: `${ro.environment}_${hostIp}_${serverId}_${startWire}`,
       startLineId: `${startWire}${String(100 + (i % 800))}`,
       costBreakDown,
-    })
+    }
+    TOP500_ROW_BY_BLOCK.set(row.blockId, row)
+    rows.push(row)
   }
   return rows
+}
+
+/** Top 500 生成行的块索引：hang_list mock（ruleInfoMock 数据集）查不到模块3 的 blockId 时回退——
+ *  生成即登记、确定性种子保证同参同 blockId（2026-12-28 补：否则模块3 挂起弹窗 mock 上恒「暂无数据」） */
+const TOP500_ROW_BY_BLOCK = new Map<string, MESServerRulePerTop500Dto>()
+export function lookupTop500Row(blockId: string): MESServerRulePerTop500Dto | undefined {
+  return TOP500_ROW_BY_BLOCK.get(blockId)
 }
 
 registerMock('POST', '/telemetry-hub/api/v1/perf_report/server_rule/top_500', (ctx) => {

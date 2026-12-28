@@ -70,7 +70,10 @@ export function buildCostDistOption(dist: MESServerCostDistDto): EChartsCoreOpti
   }
 }
 
-/** 中嵌套饼：选中行就地算（MES+Locked / Called 内饼 + MES 自身与各 LOCK 对象外环） */
+/** 中嵌套饼：选中行就地算（MES+Locked / Called 内饼 + MES 自身与各 LOCK 对象外环）。
+ *  配色与右图分开（2026-12-28 用户定稿）：MES 系两片改用 PALETTE[1]（原 --vui-primary 绿与右图柱同色），
+ *  LOCK 外环片从 PALETTE[2] 起轮转避让内饼两片；每片占比标注对齐左饼（{b}\n{d}%）——内饼片大走
+ *  inside 白字，外环走左饼同款外侧标注 + hideOverlap 防多 LOCK 片重叠 */
 export function buildNestedPieOption(row: MESServerRulePerDto): EChartsCoreOption {
   const { textSec, split, tooltipBg } = baseTextColor()
   const total = Math.max(0, row.total)
@@ -78,7 +81,8 @@ export function buildNestedPieOption(row: MESServerRulePerDto): EChartsCoreOptio
   const mesLocked = Math.max(0, total - called)
   const mesSelf = Math.max(0, total - row.totalLocked - row.totalCalled)
   const lockItems = row.costBreakDown.filter((c: CostBreakDownDto) => c.item === 'LOCK')
-  const primary = cssVar('--vui-primary', '#2f7d5a')
+  const innerLabel = { show: true, position: 'inside', formatter: '{b}\n{d}%', fontSize: 10, color: '#ffffff' }
+  const outerLabel = { show: true, formatter: '{b}\n{d}%', fontSize: 10, color: textSec }
   return {
     animation: false,
     tooltip: {
@@ -99,9 +103,10 @@ export function buildNestedPieOption(row: MESServerRulePerDto): EChartsCoreOptio
         type: 'pie',
         radius: ['0', '42%'],
         center: ['50%', '44%'],
-        label: { show: false },
+        label: innerLabel,
+        labelLayout: { hideOverlap: true },
         data: [
-          { name: 'MES + Locked', value: Number(mesLocked.toFixed(2)), itemStyle: { color: primary } },
+          { name: 'MES + Locked', value: Number(mesLocked.toFixed(2)), itemStyle: { color: PALETTE[1] } },
           { name: 'Called', value: Number(called.toFixed(2)), itemStyle: { color: PALETTE[0] } },
         ],
       },
@@ -110,13 +115,14 @@ export function buildNestedPieOption(row: MESServerRulePerDto): EChartsCoreOptio
         type: 'pie',
         radius: ['56%', '74%'],
         center: ['50%', '44%'],
-        label: { show: false },
+        label: outerLabel,
+        labelLayout: { hideOverlap: true },
         data: [
-          { name: 'MES', value: Number(mesSelf.toFixed(2)), itemStyle: { color: primary } },
+          { name: 'MES', value: Number(mesSelf.toFixed(2)), itemStyle: { color: PALETTE[1] } },
           ...lockItems.map((c, i) => ({
             name: c.group,
             value: Number((c.summary ?? 0).toFixed(2)),
-            itemStyle: { color: PALETTE[i % PALETTE.length] },
+            itemStyle: { color: PALETTE[(i + 2) % PALETTE.length] },
           })),
         ],
       },

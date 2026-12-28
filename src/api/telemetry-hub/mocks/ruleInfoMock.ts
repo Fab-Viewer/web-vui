@@ -3,6 +3,7 @@ import { zipSync, strToU8 } from 'fflate'
 import { registerMock } from '@/shared/api/mock'
 
 import { decodeCursor, encodeCursor, msToWire, pick, seededRand, wireToMs } from './perfMockUtils'
+import { lookupTop500Row } from './serverRuleMock'
 
 import type { TelemetryReplyDto, CostBreakDownDto } from '../types/types'
 import type {
@@ -114,6 +115,36 @@ const ALL_ROWS: BlockRow[] = Array.from({ length: 1120 }, (_, i) => buildRow(i))
 const ROW_BY_BLOCK = new Map(ALL_ROWS.map((r) => [r.blockId, r]))
 const ROW_BY_START_LINE = new Map(ALL_ROWS.map((r) => [r.startLineId, r]))
 
+/** 块解析：rule_info 主数据集 → 模块3 Top 500 生成行回退（两数据集 blockId 不同源，2026-12-28 补——
+ *  否则模块3 行动作 hang_list/detail/full_log 在 mock 上恒空、与列上 hangCount>0 自相矛盾）。
+ *  Top 500 行缺 BlockRow 的部分维度（requestType/eqp/lot/carrier/category/fileName 等），按 RULE 侧
+ *  占位拼齐消费方（detailLine/hang_list/full_log）实读字段的形态——经 unknown 双转 */
+function resolveRow(blockId: string): BlockRow | undefined {
+  const row = ROW_BY_BLOCK.get(blockId)
+  if (row) return row
+  const t5 = lookupTop500Row(blockId)
+  if (!t5) return undefined
+  return {
+    blockId: t5.blockId,
+    startTime: t5.startTime,
+    endTime: t5.endTime,
+    serverId: t5.serverId,
+    tid: t5.tid,
+    ruleName: t5.ruleName,
+    ruleResult: t5.ruleResult,
+    requestType: 'RULE',
+    eqpId: [],
+    lotId: [],
+    carrierId: [],
+    errorCode: [],
+    environment: String(t5.blockId.split('_')[0] ?? ''),
+    ipaddress: t5.hostIp,
+    totalCostTime: Math.round(t5.costTime * 1000),
+    hangCount: t5.hangCount,
+    startLineId: t5.startLineId,
+  } as unknown as BlockRow
+}
+
 /* ===== 星号规则（ABC 精确 / ABC* 前缀；非法形态已被前端即时校验拦截，Mock 宽松处理） ===== */
 
 function starMatch(value: string, pattern: string): boolean {
@@ -209,7 +240,7 @@ function detailLine(row: BlockRow, i: number): string {
 registerMock('GET', '/telemetry-hub/api/v1/rule_info/detail', ({ params }) => {
   // 新契约 blockId+startTime+cursor（模块 1 与性能报告复刻弹窗同一口径——旧契约 id 形态 2026-12-23 联调迁移后摘除）
   const blockId = String(params?.blockId ?? '')
-  const row = ROW_BY_BLOCK.get(blockId)
+  const row = resolveRow(blockId)
   if (!row) return { code: 'FAIL', success: false, errMsg: '块不存在', data: null, txId: '' }
   const offset = decodeCursor(params?.cursor)
   const total = detailTotal(blockId)
@@ -222,15 +253,15 @@ registerMock('GET', '/telemetry-hub/api/v1/rule_info/detail', ({ params }) => {
 /* ===== 10 · rule_info/hang_list（Server Hang 列弹窗数据源；2026-12-24 Hang 落库、入口启用） ===== */
 
 /** Hang 起止行日志：行首时间即 Hang 起止时刻（与弹窗「开始行 / 结束行」时间列自洽） */
-function hangLine(row: BlockRow, ms: number, text: string): string {
+function hangLine(src: { blockId: string; serverId: string; tid: string }, ms: number, text: string): string {
   const t = msToWire(ms)
-  const ms3 = pad(Math.floor(seededRand(`hangline.${row.blockId}.${ms}`)() * 1000), 3)
-  return `${t.slice(0, 2)}/${t.slice(4, 6)}/${t.slice(2, 4)} ${t.slice(8, 10)}:${t.slice(10, 12)}:${t.slice(12, 14)}.${ms3} ${row.serverId}: [${row.tid}] INFO  ${text}`
+  const ms3 = pad(Math.floor(seededRand(`hangline.${src.blockId}.${ms}`)() * 1000), 3)
+  return `${t.slice(0, 2)}/${t.slice(4, 6)}/${t.slice(2, 4)} ${t.slice(8, 10)}:${t.slice(10, 12)}:${t.slice(12, 14)}.${ms3} ${src.serverId}: [${src.tid}] INFO  ${text}`
 }
 
 registerMock('GET', '/telemetry-hub/api/v1/rule_info/hang_list', ({ params }): TelemetryReplyDto<MESRuleHangInfoDto[]> => {
   const blockId = String(params?.blockId ?? '')
-  const row = ROW_BY_BLOCK.get(blockId)
+  const row = resolveRow(blockId)
   const n = row?.hangCount ?? 0
   const rand = seededRand(`hang.${blockId}`)
   // 段落在块自身时间窗内、互不重叠：自块起点 10% 处起，各段间隙合计 ≤ 块耗时 30%、时长合计 ≤ 60%
@@ -278,7 +309,7 @@ registerMock('POST', '/telemetry-hub/api/v1/rule_info/raw_log/download', ({ body
 
 registerMock('POST', '/telemetry-hub/api/v1/rule_info/full_log/download', ({ body }) => {
   const ro = (body ?? {}) as { blockId?: string; startTime?: string }
-  const row = ROW_BY_BLOCK.get(String(ro.blockId ?? ''))
+  const row = resolveRow(String(ro.blockId ?? ''))
   const lines: string[] = []
   for (let i = 0; i < 120; i++) lines.push(row ? detailLine(row, i) : `full log ${ro.blockId} #${i}`)
   const name = row ? `${row.ruleName}_${ro.startTime ?? row.startTime}.log` : `unknown_${ro.startTime ?? ''}.log`
