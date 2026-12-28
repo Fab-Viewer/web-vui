@@ -279,8 +279,15 @@ async function onBoolToggle(row: SystemMiscDto, next: boolean) {
   margin: 0;
 }
 
+/* Editable 开关对齐搜索框控制区（RuleDaily 行2/模块1 深度检索同法）：搜索框=24px Label 区
+   +36px 控制区（无 label 也预留），容器同高 60px、上垫 24px 后居中 → 开关中线=输入框中线 */
 .sys-misc-editable {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 60px;
+  padding-top: 24px;
 }
 
 .sys-misc-cards {
