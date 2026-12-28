@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// KeepAlive 缓存名=路由名（registry 派生口径，FvMainLayout include 按此匹配；改功能 URL 须同步）
+defineOptions({ name: 'performance-report-server-loading' })
 // 模块 3 · doc 03 MES 服务负载报告（S1 实施，2026-12-15；2026-12-24 走查定稿批）：
 // 搜索卡 4 项全必选（时间 ≤2 天）固定顶部（doc §2.1/§2.4），一行五等分（四控件占前四列、
 // 查询钮跟 Server Category 贴第 5 列、底缘齐平，TXN 负载均衡页同方），违反各自校验规则即

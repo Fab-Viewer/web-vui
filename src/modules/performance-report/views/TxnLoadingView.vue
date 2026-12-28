@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// KeepAlive 缓存名=路由名（registry 派生口径，FvMainLayout include 按此匹配；改功能 URL 须同步）
+defineOptions({ name: 'performance-report-txn-loading' })
 // 模块 3 · doc 04 MES TXN 负载报告（S2 实施，2026-12-15）：
 // 搜索卡 3 项全必选（时间 ≤30 天，doc §2.2/§2.4）→ 接口 A 一次性全量 → 单环境一张折线图：
 // 每个非空 SOURCE_REQ 一条线 + ALL 一条（ALL 直接取后端合计项、前端不自行求和，doc §3.1/§5.1 注）；

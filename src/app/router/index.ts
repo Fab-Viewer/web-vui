@@ -10,6 +10,14 @@ import FvMainLayout from '@/app/layouts/FvMainLayout.vue'
 import { getRoutes } from '@/modules/registry'
 import { useAuthStore } from '@/app/stores/auth'
 
+// RouteMeta 补充声明（2026-12-28）：meta.keepAlive = 页面经 FvMainLayout 的 KeepAlive 缓存
+// （FvFeature.keepAlive → registry collectRoutes → meta，FvMainLayout 消费）
+declare module 'vue-router' {
+  interface RouteMeta {
+    keepAlive?: boolean
+  }
+}
+
 /**
  * 路由：登录页（公共，不在壳层内）+ 主界面（FvMainLayout 包裹，含模块路由）+ 404 兜底。
  * 守卫：未登录或登录失效 → 登录页（带 redirect 回跳）；已登录访问登录页 → 回首页。

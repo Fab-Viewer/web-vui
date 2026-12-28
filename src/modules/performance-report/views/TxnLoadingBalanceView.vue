@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// KeepAlive 缓存名=路由名（registry 派生口径，FvMainLayout include 按此匹配；改功能 URL 须同步）
+defineOptions({ name: 'performance-report-txn-loading-balance' })
 // 模块 3 · doc 05 MES TXN 负载均衡报告（S2 实施，2026-12-15；2026-12-24 走查定稿批）：
 // 与 doc 04 共用数据形态，按 IP 分线（SOURCE_REQ 已被后端累加掉）；
 // 图区**按环境分坐标图**（2026-12-24 用户定稿）：Environment 选中=只查该环境一张图；

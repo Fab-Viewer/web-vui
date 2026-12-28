@@ -40,6 +40,10 @@ export interface FvFeature {
   order?: number
   /** 嵌套子功能：存在即本项为功能组 */
   children?: FvFeature[]
+  /** 页面缓存（2026-12-28）：路由 meta.keepAlive——切出整页 LRU 缓存（查询条件/结果/滚动位置
+   *  全保留，setup 仅首进执行=「进来重置」约定豁免），切回零重查询；默认关。带自动刷新定时器
+   *  的页面声明 true 时须自行 onDeactivated 暂停 / onActivated 恢复 */
+  keepAlive?: boolean
   /** 本功能页内受管控控件清单 */
   controls?: FvManagedControl[]
 }

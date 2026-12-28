@@ -84,7 +84,7 @@ function collectRoutes(m: FvModule, features: FvFeature[], out: RouteRecordRaw[]
       path: f.url,
       name: slug.startsWith(m.id) ? slug : `${m.id}-${slug}`,
       component: f.component,
-      meta: { titleKey: f.key, rootKey: m.key, moduleId: m.id },
+      meta: { titleKey: f.key, rootKey: m.key, moduleId: m.id, keepAlive: f.keepAlive === true },
     })
   }
 }

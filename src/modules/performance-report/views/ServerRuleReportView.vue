@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// KeepAlive 缓存名=路由名（registry 派生口径，FvMainLayout include 按此匹配；改功能 URL 须同步）
+defineOptions({ name: 'performance-report-server-rule' })
 // 模块 3 · doc 01 MES 服务性能报告（S4 实施，2026-12-15，五页最重）：
 // 搜索卡 5 条件（时间/Env 必填，CAT/Rule Result 选填，doc §2.2）→ Search 并行触发
 // 接口 1（上表首批）+ 接口 2（左饼，常显，doc §3.5）；上表单选一行 → 接口 3（右柱后端算部分）

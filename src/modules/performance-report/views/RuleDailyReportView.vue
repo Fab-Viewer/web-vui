@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// KeepAlive 缓存名=路由名（registry 派生口径，FvMainLayout include 按此匹配；改功能 URL 须同步）
+defineOptions({ name: 'performance-report-rule-daily' })
 // 模块 3 · doc 02 MES Rule 性能报告（S3 实施，2026-12-15）：
 // Single/Multi 双模式（doc §2.3，驱动 Rule Name 输入形态与 Chart Base On 显隐）+
 // 图表表格同源零请求（doc §4.3：图表恒为「表格当前已加载全部行」快照，触底追加批次后整体重绘）+

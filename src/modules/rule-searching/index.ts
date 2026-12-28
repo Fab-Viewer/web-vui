@@ -28,6 +28,7 @@ const ruleSearchingModule: FvModule = {
       key: 'ruleSearch.nav.label',
       url: '/log-searching/mes-rule-info',
       order: 10,
+      keepAlive: true,
       component: () => import('./views/RuleSearchView.vue'),
       // 页内下载动作控制点（读类不设权限；hasControl 消费）
       controls: [
@@ -40,6 +41,7 @@ const ruleSearchingModule: FvModule = {
       key: 'ruleSearch.nav.analysis',
       url: '/log-searching/rule-analysis',
       order: 20,
+      keepAlive: true,
       component: () => import('./views/RuleAnalysisView.vue'),
       controls: [
         { id: 'rule-searching.analysis-download-all-log', key: 'ruleSearch.control.analysisDownloadAllLog', type: 'button' },
@@ -50,6 +52,7 @@ const ruleSearchingModule: FvModule = {
       key: 'ruleSearch.nav.rawLog',
       url: '/log-searching/raw-log-download',
       order: 30,
+      keepAlive: true,
       component: () => import('./views/RawLogDownloadView.vue'),
       // DownloadOriginalLog（doc 03 §1.1 权限点名待确认——联调对齐只改此 id 串）
       controls: [

@@ -26,6 +26,7 @@ const performanceReportModule: FvModule = {
       key: 'perfReport.nav.serverRule',
       url: '/performance-report/server-rule',
       order: 10,
+      keepAlive: true,
       component: () => import('./views/ServerRuleReportView.vue'),
       // 日志下载两钮控件点（2026-12-28 用户点名）：无权限时按钮禁用、菜单本身仍可进
       controls: [
@@ -38,6 +39,7 @@ const performanceReportModule: FvModule = {
       key: 'perfReport.nav.ruleDaily',
       url: '/performance-report/rule-daily',
       order: 20,
+      keepAlive: true,
       component: () => import('./views/RuleDailyReportView.vue'),
     },
     {
@@ -45,6 +47,7 @@ const performanceReportModule: FvModule = {
       key: 'perfReport.nav.serverLoading',
       url: '/performance-report/server-loading',
       order: 30,
+      keepAlive: true,
       component: () => import('./views/ServerLoadingView.vue'),
     },
     {
@@ -52,6 +55,7 @@ const performanceReportModule: FvModule = {
       key: 'perfReport.nav.txnLoading',
       url: '/performance-report/txn-loading',
       order: 40,
+      keepAlive: true,
       component: () => import('./views/TxnLoadingView.vue'),
     },
     {
@@ -59,6 +63,7 @@ const performanceReportModule: FvModule = {
       key: 'perfReport.nav.txnLoadingBalance',
       url: '/performance-report/txn-loading-balance',
       order: 50,
+      keepAlive: true,
       component: () => import('./views/TxnLoadingBalanceView.vue'),
     },
   ],
