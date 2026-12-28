@@ -995,10 +995,12 @@ onBeforeUnmount(() => {
     <v-progress-linear v-if="loading" indeterminate class="fv-table__progress" />
     </div>
 
-    <!-- 底栏（2026-12-24 起多选模式恒有）：左侧「已选 N 行」仅多选模式（用户定稿：行数提示归表格）；
-         右侧=总数 + 大小选项 + 首页/上一页/页码/下一页/末页（紧凑单行，仅分页模式——infinite 与分页互斥，
-         2026-12-15）。分页表落进既有分页条左端不增高；不分页/触底续拉的多选表只剩左侧一句，底栏收细 -->
-    <template v-if="selectMode === 'multiple' || (paged && !infinite)">
+    <!-- 底栏（2026-12-24 起多选模式恒有；2026-12-28 起 infinite 模式恒有）：左侧「已选 N 行」仅多选模式
+         （用户定稿：行数提示归表格）；右侧=总数 + 大小选项 + 首页/上一页/页码/下一页/末页（紧凑单行，
+         仅分页模式——infinite 与分页互斥，2026-12-15）。infinite 模式右侧只有总数一句（2026-12-28 用户定稿
+         「目前列表总共多少行」）：n=display 当前已加载行数、非拉尽即还会增长，与分页总数同一键同一款式；
+         分页表落进既有分页条左端不增高；其余形态底栏收细 -->
+    <template v-if="selectMode === 'multiple' || (paged && !infinite) || infinite">
       <v-divider />
       <div class="fv-table__footer">
         <SelectedCount v-if="selectMode === 'multiple'" />
@@ -1060,6 +1062,10 @@ onBeforeUnmount(() => {
             @click="go(totalPage)"
           />
         </template>
+        <span
+          v-else-if="infinite"
+          class="text-body-2 text-medium-emphasis fv-table__total"
+        >{{ t('common.total', { n: display.length }) }}</span>
       </div>
     </template>
   </div>
