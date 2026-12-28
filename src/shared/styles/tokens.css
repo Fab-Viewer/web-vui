@@ -412,11 +412,22 @@ html.vui-light .v-application {
   height: 15px;
 }
 
-/* 字段聚焦不再变描边（2026-12-28 用户定稿，替换 2026-10-18 主色描边规格）：
-   focused 态 outline 段钉回静默档透明度（0.38=Vuetify rest 档）——聚焦前后零视觉变化；
-   错误字段不钉（保持 Vuetify 红描边语义） */
-.v-field.v-field--focused:not(.v-field--error) .v-field__outline {
-  --v-field-border-opacity: 0.38;
+/* 字段聚焦描边 = 主题色（用户定稿 2026-10-18；2026-12-28 澄清恢复——「去掉痕迹」去的是
+   外圈焦点环，字段自身的聚焦主色描边保留）：Vuetify 4 outline 段用 currentColor 描边，
+   聚焦时 opacity→1 + 2px，currentColor=正文色 → 实际呈现近黑色；此处把 focused 态 outline
+   的 currentColor 源改写为 --vui-primary，全站 FvTextInput/Select/日期时间等一并归一。
+   错误态不加 --focused 覆盖（:not 排除），仍走 Vuetify 红色。 */
+.v-field--focused:not(.v-field--error) .v-field__outline {
+  color: var(--vui-primary);
+}
+
+/* 聚焦时 outline 段全亮（Vuetify 变量在部分场景停在 0.38 不爬升——直接钉死,
+   保证描边实色主题色,与 FvTimer 聚焦观感一致） */
+.v-field--focused:not(.v-field--error) .v-field__outline__start,
+.v-field--focused:not(.v-field--error) .v-field__outline__end,
+.v-field--focused:not(.v-field--error) .v-field__outline__notch::before,
+.v-field--focused:not(.v-field--error) .v-field__outline__notch::after {
+  opacity: 1;
 }
 
 /* 单选 / 复选框文字统一标准字号 14px（用户定稿 2026-10-14） */
