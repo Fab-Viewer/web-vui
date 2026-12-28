@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import dayjs from 'dayjs'
 
 import { getNavModules } from '@/modules/registry'
 import type { FvFeature } from '@/shared/module'
@@ -21,6 +22,7 @@ import { useModalDialog } from '@/shared/dialog/useModalDialog'
 import { useAlertToast } from '@/shared/toast/useAlertToast'
 import { useThemeMode } from '@/app/composables/useThemeMode'
 import type { AppLocale } from '@/app/i18n'
+import APP_VERSION from 'virtual:app-version'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -132,6 +134,11 @@ const themeIcon = computed(() => (isDark.value ? 'fas fa-sun' : 'fas fa-moon'))
 
 // ===== 用户菜单：修改密码 / 登出 =====
 const userMenu = ref(false)
+
+/* 版本指纹（2026-12-28）：头像悬停展示——构建期虚拟模块 virtual:app-version 注入（vite.config
+   appVersionPlugin：package.json 版本号+git sha+构建时刻），与启动 console、部署侧站点根
+   VERSION 文件（deploy.sh 生成）同源对照 */
+const versionLabel = `${APP_VERSION.version} · ${APP_VERSION.sha} · ${dayjs(APP_VERSION.builtAt).format('YYYY-MM-DD HH:mm')}`
 const dialog = useModalDialog()
 const toast = useAlertToast()
 
@@ -302,18 +309,22 @@ function onUserMenuSelect(key: string) {
           </template>
         </v-tooltip>
 
-        <!-- 用户图像：点击弹出菜单（修改密码 / 登出） -->
+        <!-- 用户图像：点击弹出菜单（修改密码 / 登出）；悬停提示=构建版本指纹（2026-12-28） -->
         <FvMenuList v-model="userMenu" :items="userMenuItems" :min-width="180" @select="onUserMenuSelect">
           <template #activator="{ props: menuProps }">
-            <FvIconButton v-bind="menuProps" :label="t('topbar.user')">
-              <!-- 头像统一渲染（2026-10-22）：JSON 配置（字母/表情）或图片，空=退化首字母 -->
-              <FvUserAvatar
-                :avatar="auth.profile.avatar"
-                :user-name="auth.user.userName"
-                :fallback-name="auth.profile.nickName || auth.profile.name"
-                :size="24"
-              />
-            </FvIconButton>
+            <v-tooltip location="bottom" open-delay="300" :text="versionLabel">
+              <template #activator="{ props: tipProps }">
+                <FvIconButton v-bind="{ ...menuProps, ...tipProps }" :label="t('topbar.user')">
+                  <!-- 头像统一渲染（2026-10-22）：JSON 配置（字母/表情）或图片，空=退化首字母 -->
+                  <FvUserAvatar
+                    :avatar="auth.profile.avatar"
+                    :user-name="auth.user.userName"
+                    :fallback-name="auth.profile.nickName || auth.profile.name"
+                    :size="24"
+                  />
+                </FvIconButton>
+              </template>
+            </v-tooltip>
           </template>
         </FvMenuList>
       </div>
