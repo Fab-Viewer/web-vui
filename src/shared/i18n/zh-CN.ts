@@ -42,6 +42,8 @@ export default {
     loading: '加载中…',
     loadError: '加载失败',
     searchDone: '搜索完毕',
+    fullscreen: '整屏显示',
+    exitFullscreen: '退出整屏',
     deleteConfirm: '确认删除该条配置？已产出的历史记录不受影响。',
     searchBlocked: '存在不合法的查询条件，请修正后重试',
     columnScope: '本设置作用于：{table}',

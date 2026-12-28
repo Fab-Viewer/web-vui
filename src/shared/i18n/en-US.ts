@@ -43,6 +43,8 @@ export default {
     loading: 'Loading…',
     loadError: 'Failed to load',
     searchDone: 'End of results',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit fullscreen',
     deleteConfirm: 'Delete this configuration? Historical records are not affected.',
     searchBlocked: 'Some filters are invalid. Please fix them and retry',
     columnScope: 'Applies to: {table}',

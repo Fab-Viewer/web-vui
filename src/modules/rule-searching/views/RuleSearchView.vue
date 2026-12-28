@@ -129,6 +129,7 @@ async function onExport() {
     <ResultTable
       class="vui-rule-search-page__result"
       :can-download-raw-log="can('rule-searching.download-raw-log')"
+      fullscreen
       @export="onExport"
       @open-rule-log="openRuleLog"
       @raw-log="onRawLog"

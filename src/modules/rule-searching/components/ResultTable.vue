@@ -27,6 +27,8 @@ import type { MESRuleInfoDto } from '@/api/telemetry-hub/types/ruleInfoTypes'
 const props = defineProps<{
   /** Raw Log 下载权限点（DownloadRawLog；无权限按钮禁用 §1.1） */
   canDownloadRawLog: boolean
+  /** 整屏显示钮开关（2026-12-28 用户定稿）：透传 FvTable——工具行右上角恒最右，点击表格铺满视口 */
+  fullscreen?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -139,6 +141,7 @@ const dynOnly = computed(() => visibleColumns.value.filter((c) => c.kind.startsW
       select-mode="multiple"
       end-hint
       refresh
+      :fullscreen="fullscreen"
       @refresh="emit('refresh')"
     >
       <template v-for="col in fixedCols" :key="col.key">

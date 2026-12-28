@@ -109,6 +109,9 @@ const props = withDefaults(
     insert?: () => Promise<Row | null | undefined> | Row | null | undefined
     /** 刷新钮开关（2026-10-27）：true = 工具行左上角显示刷新图标钮，点击抛 @refresh；缺省不显示 */
     refresh?: boolean
+    /** 整屏显示钮开关（2026-12-28 用户定稿）：true = 工具行右上角恒最右显示整屏图标钮，
+     *  点击把表格根元素铺满视口（原生 Fullscreen API，Esc/再点退出）；缺省隐藏 */
+    fullscreen?: boolean
     /** 选择模式：single = 行选中高亮；multiple = 第一列复选框 */
     selectMode?: 'single' | 'multiple'
     /** 触底自动加载下一页（2026-12-15 定稿）：与分页条互斥；pageContent 必传（拉尽判定源） */
@@ -128,6 +131,7 @@ const props = withDefaults(
     pageSizeOptions: () => [10, 20, 50, 100],
     insert: undefined,
     refresh: false,
+    fullscreen: false,
     selectMode: 'single', // 默认单选（用户定稿 2026-10-15）
     infinite: false,
     endHint: false,
@@ -552,6 +556,18 @@ const sizeOptions = computed(() =>
   props.pageSizeOptions.map((n) => ({ value: n, title: t('common.perPage', { n }) })),
 )
 
+/* ===== 整屏显示（2026-12-28 用户定稿）：可选全局钮（fullscreen prop），工具行右上角恒最右。
+   原生 Fullscreen API 作用于表格根元素——只作用于表格本体，Esc/再点退出；
+   fullscreenchange 同步图标态（含 Esc 退出），监听挂 document、随组件卸载摘除 ===== */
+const isFs = ref(false)
+function onFsChange(): void {
+  isFs.value = document.fullscreenElement === rootRef.value
+}
+function toggleFs(): void {
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void rootRef.value?.requestFullscreen()
+}
+
 /* ===== 表格区滚动监听（2026-10-21 浮动双轨改版）：滚动即同步两条自绘浮轨几何。
    原「滚动中开原生竖轨 5s 自动隐藏」与「贴底摘末行边框」两类布局副作用机制全部废除
    （前者占列宽、后者 scrollHeight±1px 振荡=跳动根因）；边界回弹由 overscroll-behavior:none 抑制 ===== */
@@ -813,6 +829,7 @@ onMounted(() => {
   syncWrapperRef()
   syncXBar()
   syncYBar()
+  document.addEventListener('fullscreenchange', onFsChange)
 })
 watch([() => props.data, pageIndex, pageSize], () =>
   void nextTick(() => {
@@ -830,6 +847,7 @@ watch(columns, () => void nextTick(() => {
 onBeforeUnmount(() => {
   wrapperEl?.removeEventListener('scroll', onWrapperScroll)
   wrapperEl?.removeEventListener('wheel', onWrapperWheel)
+  document.removeEventListener('fullscreenchange', onFsChange)
   xResizeObs?.disconnect()
   window.clearTimeout(ybarHideTimer)
   window.clearTimeout(xBarWideTimer)
@@ -844,10 +862,22 @@ onBeforeUnmount(() => {
     :class="{ 'fv-table--has-actions': hasActionsColumn, 'fv-table--x-overflow': xBar.visible, 'fv-table--loading': loading }"
     :style="{ '--fv-table-view-w': xBar.viewW ? xBar.viewW + 'px' : undefined }"
   >
-    <!-- 工具行：刷新钮左上角（refresh=true）/ FvNewButton 右上角（insert 回调存在） -->
-    <div v-if="refresh || insert" class="fv-table__toolbar">
+    <!-- 工具行：刷新钮左上角（refresh=true）/ FvNewButton 右上角（insert 回调存在）/
+         整屏钮恒最右（fullscreen=true，2026-12-28 用户定稿） -->
+    <div v-if="refresh || insert || fullscreen" class="fv-table__toolbar">
       <FvRefreshButton v-if="refresh" :loading="loading" @click="emit('refresh')" />
       <FvNewButton v-if="insert" class="fv-table__new" :label="t('common.add')" @click="onInsert" />
+      <v-tooltip v-if="fullscreen" location="bottom" :text="isFs ? t('common.exitFullscreen') : t('common.fullscreen')">
+        <template #activator="{ props: tipProps }">
+          <FvIconButton
+            v-bind="tipProps"
+            class="fv-table__fs"
+            :icon="isFs ? 'fas fa-compress' : 'fas fa-expand'"
+            :label="isFs ? t('common.exitFullscreen') : t('common.fullscreen')"
+            @click="toggleFs"
+          />
+        </template>
+      </v-tooltip>
     </div>
 
     <!-- 浮动滚动轨层（2026-10-21）：横/纵自绘条以绝对定位悬浮于滚动区之上，
@@ -1331,6 +1361,21 @@ onBeforeUnmount(() => {
 /* New 钮恒贴右：仅刷新钮时工具行左对齐不受影响（2026-10-27 刷新钮入件） */
 .fv-table__new {
   margin-left: auto;
+}
+
+/* 整屏钮（2026-12-28）：恒最右——无 New 钮时自身吃满左侧余距，有 New 时固定间距贴其右
+   （New 的 margin-left:auto 已把右组推到最右） */
+.fv-table__fs {
+  margin-left: auto;
+}
+.fv-table__new + .fv-table__fs {
+  margin-left: 12px;
+}
+
+/* 整屏态：根元素铺满视口，底色跟主题（改掉浏览器默认黑底）；本体 flex 列布局原样生效，
+   表格区独占滚动（滚动链 2026-10-16 口径在视口高度下照常收高） */
+.fv-table:fullscreen {
+  background: var(--vui-bg-container);
 }
 
 /* 表格区内部滚动（2026-10-16 内收定稿）：wrapper 为唯一滚动容器，
