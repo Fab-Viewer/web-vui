@@ -200,9 +200,10 @@ export const useSearchStore = defineStore('rule-searching', () => {
     return true
   }
 
-  /** 重置：条件区恢复进页面默认值；结果清空回未查询态；不自动查询（§2.5） */
+  /** 重置：条件区恢复进页面默认值（含折叠区回收起）；结果清空回未查询态；不自动查询（§2.5） */
   function reset() {
     filters.value = defaultFilters()
+    moreShown.value = false
     activeRo.value = null
     selected.value = []
     runCursorSearch() // 清空列表回未查询态（activeRo null → 直落空批）

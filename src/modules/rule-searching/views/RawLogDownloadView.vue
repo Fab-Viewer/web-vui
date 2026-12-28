@@ -31,6 +31,8 @@ import type { RawLogFileDto } from '@/api/telemetry-hub/types/rawLogTypes'
 const FEATURE_URL = '/log-searching/raw-log-download'
 const { t } = useI18n()
 const store = useRawLogStore()
+// 进页整页重置（2026-12-28 用户定稿「切页重置」口径）：页态虽 store 化，切回不保留上次条件与结果
+store.reset()
 const permission = usePermissionStore()
 const canDownloadOriginalLog = permission.hasControl(FEATURE_URL, 'rule-searching.download-original-log')
 const { filters, options, rows, selected, loading, loadError, canDownload, overLimit } = storeToRefs(store)

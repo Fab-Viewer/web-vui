@@ -40,6 +40,8 @@ import type { ComponentPublicInstance } from 'vue'
 const FEATURE_URL = '/log-searching/rule-analysis'
 const { t } = useI18n()
 const store = useAnalysisStore()
+// 进页整页重置（2026-12-28 用户定稿「切页重置」口径）：页态虽 store 化，切回不保留上次条件与结果
+store.reset()
 const permission = usePermissionStore()
 const canDownloadAllLog = permission.hasControl(FEATURE_URL, 'rule-searching.analysis-download-all-log')
 

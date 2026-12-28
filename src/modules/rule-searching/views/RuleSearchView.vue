@@ -29,6 +29,8 @@ const FEATURE_URL = '/log-searching/mes-rule-info'
 const { t } = useI18n()
 const toast = useAlertToast()
 const store = useSearchStore()
+// 进页整页重置（2026-12-28 用户定稿「切页重置」口径）：页态虽 store 化，切回不保留上次条件与结果
+store.reset()
 const permission = usePermissionStore()
 const can = (id: string) => permission.hasControl(FEATURE_URL, id)
 const { accumulated, selected, columns, dynamicColumns } = storeToRefs(store)

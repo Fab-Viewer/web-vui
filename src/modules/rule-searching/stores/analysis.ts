@@ -193,6 +193,17 @@ export const useAnalysisStore = defineStore('rule-searching-analysis', () => {
 
   watch(sourceSelected, () => resetTarget())
 
+  /** 进页整页重置（2026-12-28 用户定稿「切页重置」口径，与全 app 多数页对齐）：
+   *  Source/Target 条件回默认（时间窗进页现算）、两列表与选中清空、7 开关回全关、Deep Search 回默认开；
+   *  列设置本地记忆不在此列（§2.6） */
+  function reset() {
+    sourceFilters.value = defaultSourceFilters()
+    activeSourceRo.value = null
+    sourceSelected.value = null // 变更时经上面 watch 再走一次 resetTarget，未变时由下一行兜底
+    sourceZone.search()
+    resetTarget()
+  }
+
   /** 快速检索：首批回来后默认选中第一行（§3.6） */
   const quickPending = ref(false)
   watch(
@@ -266,6 +277,7 @@ export const useAnalysisStore = defineStore('rule-searching-analysis', () => {
     sourceFilters,
     sourceSelected,
     searchSource,
+    reset,
     targetFilters,
     sameX,
     deepSearch,
