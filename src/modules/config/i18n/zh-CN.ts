@@ -1,11 +1,11 @@
-/** Config 模块词典（Server Hang Reason Config + System Misc + MES日志监控配置 + MES服务挂起监控配置） */
+/** Config 模块词典（Server Hang Reason Config + System Misc + MES日志监控配置 + MES Server 挂起监控配置） */
 export default {
   config: {
     nav: {
       root: '系统配置',
       rootDesc: '系统管理配置',
-      label: '服务挂起原因配置',
-      labelDesc: '维护服务挂起原因判定配置：Rule × 原因 × 起止标志行',
+      label: 'Server 挂起原因配置',
+      labelDesc: '维护 Server 挂起原因判定配置：Rule × 原因 × 起止标志行',
     },
     misc: {
       nav: {

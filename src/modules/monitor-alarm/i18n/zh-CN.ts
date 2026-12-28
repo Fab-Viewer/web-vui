@@ -6,7 +6,7 @@ export default {
   monitorAlarm: {
     nav: {
       root: '监控告警',
-      rootDesc: 'MES 日志关键字与服务挂起的监控告警：配置 / 查看与解决',
+      rootDesc: 'MES 日志关键字与 Server 挂起的监控告警：配置 / 查看与解决',
     },
     logMonitor: {
       nav: {
@@ -97,10 +97,10 @@ export default {
         },
       },
     },
-    // ===== MES 服务挂起监控配置（模块2 · 03，文档 2026-11-10 配置侧定稿、同日前端实现） =====
+    // ===== MES Server 挂起监控配置（模块2 · 03，文档 2026-11-10 配置侧定稿、同日前端实现） =====
     srvHangMonitor: {
       nav: {
-        label: 'MES服务挂起监控',
+        label: 'MES Server 挂起监控',
         config: '配置',
         // 查看与解决叶子（模块2 · 06，2026-12-24）
         viewResolve: '查看与解决',
@@ -149,7 +149,7 @@ export default {
       alarmView: {
         columns: {
           issueType: '问题类型',
-          serverId: '服务ID',
+          serverId: 'ServerID',
           hangStartTime: '挂起开始时间',
         },
       },

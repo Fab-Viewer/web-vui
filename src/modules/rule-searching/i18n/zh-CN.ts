@@ -7,9 +7,9 @@
  *  表头另：Request Type=请求类型、Total Cost Time=总耗时、Item Cost Summary=分项耗时汇总、UnAccounted Cost=未归类耗时；
  *  按钮：Rule Log=Rule 日志、Raw Log=原始日志、Export=导出、Deep Search=深度检索、Compare / Download Rule Info=比对 / 下载 Rule 信息、
  *  Same X=同源日志 X。
- *  2026-12-24 二批改译（用户定稿）：User ID=用户名（英文取 Username）、Server Hang=服务挂起
- *  （列表=服务挂起列表、行内钮 Hang=挂起）、Lock=锁、Call=调用——抽屉 Lock Object / Call Sys=锁对象 / 调用系统，
- *  动态耗时列头随之前缀「锁 / 调用 + 名称」（英文仍 Lock / Call + 名称，不再两种语言同形） */
+ *  2026-12-24 二批改译（用户定稿）：User ID=用户名（英文取 Username）、Lock=锁、Call=调用——抽屉 Lock Object / Call Sys=锁对象 / 调用系统，
+ *  动态耗时列头随之前缀「锁 / 调用 + 名称」（英文仍 Lock / Call + 名称，不再两种语言同形）
+ *  2026-12-28 全局口径（用户定稿）：Server 一律保留英文不译「服务」——Server Hang=Server 挂起、列表=Server 挂起列表（行内钮 Hang=挂起不变） */
 export default {
   ruleSearch: {
     nav: {
@@ -68,7 +68,7 @@ export default {
       costSummary: '分项耗时汇总',
       unaccountedCost: '未归类耗时',
       execStatus: 'EXEC_STATUS',
-      hang: '服务挂起',
+      hang: 'Server 挂起',
       /** Server Hang 列行内钮短标签（列头全称、钮上短词 + 数量） */
       hangShort: '挂起',
       /** 动态耗时列头前缀：锁 / 调用 + 名称（英文侧仍 Lock / Call） */
@@ -112,7 +112,7 @@ export default {
       rootCause: '成因分析',
     },
     hang: {
-      title: '服务挂起列表',
+      title: 'Server 挂起列表',
       startRow: '开始行',
       endRow: '结束行',
       cost: '耗时',
