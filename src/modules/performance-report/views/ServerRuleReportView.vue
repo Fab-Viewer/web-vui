@@ -139,7 +139,6 @@ const cursorNext = ref('')
 const tablePageIndex = ref(1)
 const tablePageContent = ref<{ total: number; totalPage: number; pageIndex: number; pageSize: number } | null>(null)
 const selectedRow = ref<PerRow | null>(null)
-const searchDone = ref(false)
 
 async function loadBatch(pageIndex: number): Promise<void> {
   if (loading.value) return
@@ -159,7 +158,6 @@ async function loadBatch(pageIndex: number): Promise<void> {
       pageSize: batch.length,
     }
     errText.value = ''
-    searchDone.value = cursorNext.value === ''
   } catch (e) {
     errText.value = (e as Error)?.message || t('perfReport.serverRule.loadFailed')
   } finally {
@@ -177,7 +175,6 @@ function search(): void {
   accumulated.value = []
   tablePageContent.value = null
   selectedRow.value = null
-  searchDone.value = false
   void loadBatch(1)
   void loadDist()
   // Top 500：已存在有效 Search + 开关开 → 查第一批（doc §5.2 情况 2）
@@ -236,7 +233,6 @@ const top500CursorNext = ref('')
 const top500PageIndex = ref(1)
 const top500PageContent = ref<{ total: number; totalPage: number; pageIndex: number; pageSize: number } | null>(null)
 const top500Loading = ref(false)
-const top500SearchDone = ref(false)
 
 watch(top500Enabled, (on) => {
   // 情况 3：未 Search 就打开 → 只显示空表不查询；情况 4：Search 后打开 → 查第一批
@@ -265,7 +261,6 @@ async function loadTop500(pageIndex: number): Promise<void> {
       pageIndex,
       pageSize: batch.length,
     }
-    top500SearchDone.value = top500CursorNext.value === ''
   } catch (e) {
     errText.value = (e as Error)?.message || t('perfReport.serverRule.loadFailed')
   } finally {
@@ -286,7 +281,6 @@ function refetchTop500(): void {
   top500Rows.value = []
   top500Accumulated.value = []
   top500PageContent.value = null
-  top500SearchDone.value = false
   void loadTop500(1)
 }
 
@@ -505,7 +499,6 @@ const fmt = (v: number | undefined): string => (v == null ? '' : (Math.round(v *
           <FvTableHeader :title="t('perfReport.serverRule.col.totalCalled')" data-key="totalCalled" align="end" />
         </FvTable>
         <div class="psr-table__foot">
-          <span v-if="searchDone" class="psr-done">{{ t('perfReport.ruleDaily.searchDone') }}</span>
           <FvIconButton icon="fas fa-table-columns" :label="t('perfReport.serverRule.drawer.entry')" @click="drawerOpen = true" />
           <FvNormalButton :disabled="accumulated.length === 0" @click="exportUpper">
             {{ t('perfReport.serverRule.export') }}
@@ -526,7 +519,6 @@ const fmt = (v: number | undefined): string => (v == null ? '' : (Math.round(v *
         <FvNormalButton :disabled="!searchedOnce || top500Loading" @click="refetchTop500">
           {{ t('perfReport.serverRule.refetch') }}
         </FvNormalButton>
-        <span v-if="top500SearchDone" class="psr-done">{{ t('perfReport.ruleDaily.searchDone') }}</span>
       </div>
       <FvTable
         :data="top500Rows"
@@ -681,10 +673,6 @@ const fmt = (v: number | undefined): string => (v == null ? '' : (Math.round(v *
 }
 .psr-table__top500 {
   margin-left: auto;
-}
-.psr-done {
-  font-size: 12px;
-  color: var(--vui-text-secondary);
 }
 .psr-top {
   flex: 0 1 auto;

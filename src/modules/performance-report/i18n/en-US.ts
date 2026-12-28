@@ -17,11 +17,11 @@ export default {
       endTime: 'End Time',
       environment: 'Environment',
       environmentRequired: 'Environment is required',
+      noData: 'No data',
       serverCategory: 'Server Category',
       serverCategoryRequired: 'Server Category is required',
       ruleResult: 'Rule Result',
       ruleName: 'Rule Name',
-      chartBaseOn: 'Chart Base On',
       singleMode: 'Single Rule',
       multiMode: 'Multi Rule',
       zoomOut: 'Zoom out one level',
@@ -30,12 +30,10 @@ export default {
     },
     serverLoading: {
       loadFailed: 'Failed to load the loading report',
-      empty: 'No Host IP data found',
     },
     txnLoading: {
       titleSuffix: 'TXN Loading',
       loadFailed: 'Failed to load the TXN loading report',
-      empty: 'No TXN loading data found',
     },
     txnLoadingBalance: {
       titleSuffix: 'AP Loading Balance',
@@ -49,16 +47,15 @@ export default {
       scaleRequired: 'Scale is required',
       rcvOnly: 'RCV Only',
       loadFailed: 'Failed to load the loading balance report',
-      empty: 'No Host IP data found',
     },
     ruleDaily: {
       ruleNameRequired: 'Rule Name is required',
       singleOnly: 'Single mode accepts exactly one Rule Name',
       multiPlaceholder: 'Separate multiple Rule Names with commas',
       loadFailed: 'Failed to load the Rule report',
+      costTime: 'Cost Time',
       export: 'Export',
       exportName: 'MES Rule Report',
-      searchDone: 'All rows loaded',
       col: {
         date: 'Date',
         ruleName: 'Rule Name',

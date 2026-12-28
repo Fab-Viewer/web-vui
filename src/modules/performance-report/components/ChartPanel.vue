@@ -108,7 +108,11 @@ defineExpose({ getInstance: () => instRef.value, getHost: () => hostEl.value })
   <div class="perf-chart" :class="{ 'perf-chart--fill': fill }">
     <div class="perf-chart__head">
       <div class="perf-chart__titles">
-        <span class="perf-chart__title">{{ title }}</span>
+        <!-- head-left 插槽（2026-12-27 RuleDaily 定稿）：消费方可在图头左缘放自己的控件（如 Chart Base On），
+             传入即整块替换默认标题 -->
+        <slot name="head-left">
+          <span class="perf-chart__title">{{ title }}</span>
+        </slot>
         <span v-if="subtitle" class="perf-chart__subtitle">{{ subtitle }}</span>
       </div>
       <div class="perf-chart__actions">

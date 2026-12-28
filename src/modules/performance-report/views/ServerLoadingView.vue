@@ -36,8 +36,6 @@ const envItems = ref<string[]>([])
 const catItems = ref<string[]>([])
 const loading = ref(false)
 const errText = ref('')
-/** 已执行过至少一次 Search（区分「未查」与「查无数据」） */
-const searched = ref(false)
 const hosts = shallowRef<{ ipaddress: string }[]>([])
 /** 每次查询自增——v-for key 含 epoch，换数据强制重挂面板（控制器随之重建） */
 const epoch = ref(0)
@@ -84,7 +82,6 @@ async function search(): Promise<void> {
       startTime: toApiTime14(start.value),
       endTime: toApiTime14(end.value),
     })
-    searched.value = true
     epoch.value++
     const next: Record<string, PanelEntry> = {}
     for (const h of data.hosts) {
@@ -196,8 +193,9 @@ function chartTitle(ip: string): string {
           />
         </FvCard>
       </template>
-      <FvCard v-else-if="searched && !loading" border class="psl-empty">
-        <span>{{ t('perfReport.serverLoading.empty') }}</span>
+      <!-- 空态卡（2026-12-28 用户定稿，doc 02 结果卡同口径）：无结果即铺满图区剩余高度、居中「暂无数据」 -->
+      <FvCard v-else border class="psl-empty">
+        <span>{{ t('perfReport.common.noData') }}</span>
       </FvCard>
     </div>
   </div>
@@ -247,11 +245,13 @@ function chartTitle(ip: string): string {
 .psl-chart-card {
   flex: 0 0 auto;
 }
+/* 空态卡铺满图区余量（doc 02 定式）：flex 档同图卡，min-height 保底 */
 .psl-empty {
+  flex: 1 1 auto;
+  min-height: 280px;
   display: grid;
   place-items: center;
   color: var(--vui-text-secondary);
   font-size: 13px;
-  padding: 48px 0;
 }
 </style>

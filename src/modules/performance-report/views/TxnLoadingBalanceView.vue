@@ -44,7 +44,6 @@ const scale = ref<string>('sec')
 const rcvOnly = ref(true)
 const loading = ref(false)
 const errText = ref('')
-const searched = ref(false)
 /** 每环境一图（option 由控制器 onOption 写回、换数组引用触发重渲染——doc 03 panels 同方） */
 interface ChartEntry {
   env: string
@@ -109,7 +108,6 @@ async function search(): Promise<void> {
         }),
       })),
     )
-    searched.value = true
     charts.value = results
       .map((r) => ({ env: r.env, full, series: toSeries(r.data), option: undefined }))
       .filter((c) => c.series.length > 0)
@@ -149,7 +147,6 @@ function onPanelReady(envName: string, api: ChartApi): void {
     {
       type: chartType.value === 'bar' ? 'bar' : 'line',
       minIntervalMs: scale.value === 'min' ? 60_000 : 0,
-      legendCenter: true,
       slider: 'always',
     },
   )
@@ -248,8 +245,9 @@ function applyFrontendCfg(): void {
           />
         </FvCard>
       </template>
-      <FvCard v-else-if="searched && !loading" border class="pbl-empty">
-        <span>{{ t('perfReport.txnLoadingBalance.empty') }}</span>
+      <!-- 空态卡（2026-12-28 用户定稿，doc 02 结果卡同口径）：无结果即铺满图区剩余高度、居中「暂无数据」 -->
+      <FvCard v-else border class="pbl-empty">
+        <span>{{ t('perfReport.common.noData') }}</span>
       </FvCard>
     </div>
   </div>
@@ -317,11 +315,13 @@ function applyFrontendCfg(): void {
   display: flex;
   flex-direction: column;
 }
+/* 空态卡铺满图区余量（doc 02 定式）：flex 档同单图卡，min-height 保底 */
 .pbl-empty {
+  flex: 1 1 auto;
+  min-height: 280px;
   display: grid;
   place-items: center;
   color: var(--vui-text-secondary);
   font-size: 13px;
-  padding: 48px 0;
 }
 </style>

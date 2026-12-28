@@ -43,8 +43,6 @@ export interface SeriesChartConfig {
   seriesName?: (key: string) => string
   /** 序列固定配色（缺省：首序列主色，其余取内置扩展盘——多系列折线区分 IP/来源用） */
   palette?: string[]
-  /** 图例水平居中（缺省左对齐铺 grid 宽；2026-12-24 TXN 负载页用户定稿居中） */
-  legendCenter?: boolean
   /** 滑轨档（2026-12-24 TXN 负载页用户定稿）：'auto'=仅放大后出现且 zoomLock 只平移（doc 03 原口径）；
    *  'always'=常驻滑轨且解锁 zoomLock——拖两端手柄即调可见窗宽（取代回退/重置钮的缩窗职能） */
   slider?: 'auto' | 'always'
@@ -143,10 +141,10 @@ export function createSeriesChart(
       grid: { left: gridLeft, right: gridRight, top: hasLegend ? 32 : 14, bottom: hasSlider ? 48 : 28 },
       legend: hasLegend
         ? {
-            top: 4,
-            // 居中档只给 left:'center'（再铺 left/right 区间会被拉成整行左起）
-            ...(cfg.legendCenter ? { left: 'center' } : { left: gridLeft, right: gridRight }),
-            icon: 'roundRect',
+            // 图例样式统一对齐 doc 02 RuleDaily（2026-12-28 用户定稿，三负载页共用本 builder）：
+            // top 2 + 缺省居中（left 不设=ECharts 'auto' 居中，同 RuleDaily）；不覆写 icon——
+            // 折线自然显示线形图例标、柱状默认圆角矩形（此前统一 roundRect 是折线图例走样根源）
+            top: 2,
             itemWidth: 12,
             itemHeight: 8,
             textStyle: { color: textSec, fontSize: 12 },

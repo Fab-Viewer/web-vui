@@ -48,7 +48,18 @@ const ruleNameInput = ref('')
 /** Chart Base On：前端写死 8 值（doc §2.2），对应表格 8 个耗时列（§5.2） */
 const CHART_BASE_KEYS = ['SUM', 'AVERAGE', 'MAX', 'P98', 'P95', 'P90', 'P50', 'MIN'] as const
 type ChartBaseKey = (typeof CHART_BASE_KEYS)[number]
-const chartBaseOn = ref<ChartBaseKey>('SUM')
+const chartBaseOn = ref<ChartBaseKey>(CHART_BASE_KEYS[0])
+/** 下拉展示=col 译名（字符串候选）。VAutocomplete 对「挂载前预设 model + 对象 items」不回显 title
+ *  （只显原始 value，2026-12-28 实测），故用译名字符串做候选 + computed 双向映射回 key */
+const baseLabel = (k: ChartBaseKey) => t(`perfReport.ruleDaily.col.${k.toLowerCase()}`)
+const chartBaseOptions = computed(() => CHART_BASE_KEYS.map(baseLabel))
+const chartBaseLabel = computed<string>({
+  get: () => baseLabel(chartBaseOn.value),
+  set: (label) => {
+    const k = CHART_BASE_KEYS.find((x) => baseLabel(x) === label)
+    if (k) chartBaseOn.value = k
+  },
+})
 const CHART_BASE_FIELD: Record<ChartBaseKey, keyof MESRuleDailySummaryDto> = {
   SUM: 'sum',
   AVERAGE: 'average',
@@ -82,6 +93,8 @@ const singleCommaIssue = computed(() =>
 const canSearch = computed(
   () => timeIssues.value.length === 0 && !!env.value && ruleNames.value.length > 0 && singleCommaIssue.value.length === 0,
 )
+// 环境未选实时红 Hint（2026-12-28 用户点名补齐，TXN 负载页 envIssues 同口径——红星+Hint+钮禁用三件套齐）
+const envIssues = computed(() => (!env.value ? [t('perfReport.common.environmentRequired')] : []))
 
 /* ===== 表格（游标逐批 → FvTable infinite 适配） ===== */
 interface DailyRow extends MESRuleDailySummaryDto {
@@ -155,7 +168,6 @@ onMounted(() => {
 
 /* ===== 图表（表格同源：accumulated 全量重绘，§4.3） ===== */
 const chartOption = shallowRef<EChartsCoreOption>()
-const chartTitle = computed(() => (ruleNames.value.length ? `${env.value} : ${ruleNames.value.join(', ')}` : env.value))
 
 const LINE_SERIES = [
   { key: 'average', color: '#3b82c4' },
@@ -178,7 +190,7 @@ function buildChartOption(): void {
   const split = getComputedStyle(document.documentElement).getPropertyValue('--vui-split').trim() || '#eee'
   const tooltipBg = getComputedStyle(document.documentElement).getPropertyValue('--vui-tooltip-bg').trim() || '#5a5a5a'
   if (mode.value === 'single') {
-    // Single：x=日期升序（单 Rule 每天一行），柱=Count（左轴）+7 耗时线（右轴秒）
+    // Single：x=日期升序（单 Rule 每天一行），柱=Count（左轴）+7 耗时线（右轴 Time Cost，2026-12-27 用户定稿右轴名）
     const dates = [...rows].sort((a, b) => a.date.localeCompare(b.date)).map((r) => r.date)
     const fmtDate = (d: string) => `${d.slice(4, 6)}-${d.slice(6, 8)}`
     const chart: EChartsCoreOption = {
@@ -194,13 +206,13 @@ function buildChartOption(): void {
       },
       xAxis: { type: 'category', data: dates.map(fmtDate), axisLabel: { color: textSec, fontSize: 11 } },
       yAxis: [
-        { type: 'value', name: 'Count', minInterval: 1, nameTextStyle: { color: textSec }, axisLabel: { color: textSec, fontSize: 11 }, splitLine: { lineStyle: { color: split } } },
-        { type: 'value', name: 's', nameTextStyle: { color: textSec }, axisLabel: { color: textSec, fontSize: 11 }, splitLine: { show: false } },
+        { type: 'value', name: t('perfReport.ruleDaily.col.count'), minInterval: 1, nameTextStyle: { color: textSec }, axisLabel: { color: textSec, fontSize: 11 }, splitLine: { lineStyle: { color: split } } },
+        { type: 'value', name: t('perfReport.ruleDaily.costTime'), nameTextStyle: { color: textSec }, axisLabel: { color: textSec, fontSize: 11 }, splitLine: { show: false } },
       ],
       series: [
-        { name: 'Count', type: 'bar', yAxisIndex: 0, itemStyle: { color: primary }, data: rows.map((r) => r.count), barMaxWidth: 26 },
+        { name: t('perfReport.ruleDaily.col.count'), type: 'bar', yAxisIndex: 0, itemStyle: { color: primary }, data: rows.map((r) => r.count), barMaxWidth: 26 },
         ...LINE_SERIES.map((s) => ({
-          name: s.key.toUpperCase(),
+          name: t(`perfReport.ruleDaily.col.${s.key}`),
           type: 'line',
           yAxisIndex: 1,
           showSymbol: false,
@@ -232,7 +244,8 @@ function buildChartOption(): void {
     },
     xAxis: { type: 'category', data: dates.map((d) => `${d.slice(4, 6)}-${d.slice(6, 8)}`), axisLabel: { color: textSec, fontSize: 11 } },
     yAxis: [
-      { type: 'value', name: 's', nameTextStyle: { color: textSec }, axisLabel: { color: textSec, fontSize: 11 }, splitLine: { lineStyle: { color: split } } },
+      // 右轴名 = 耗时(Cost Time) + 当前 Chart Base On 译名（2026-12-28 用户定稿统一 Cost Time 并随语言翻译；watch chartBaseOn 会同源重绘）
+      { type: 'value', name: `${t('perfReport.ruleDaily.costTime')} (${t(`perfReport.ruleDaily.col.${chartBaseOn.value.toLowerCase()}`)})`, nameTextStyle: { color: textSec }, axisLabel: { color: textSec, fontSize: 11 }, splitLine: { lineStyle: { color: split } } },
     ],
     series: ruleList.map((name, i) => ({
       name,
@@ -248,6 +261,20 @@ function buildChartOption(): void {
 
 // 同源重绘：已加载行变化（新批追加）或模式/基值切换（纯前端即时，doc §2.3.1 同理）→ 整帧重建
 watch([accumulated, mode, chartBaseOn], () => buildChartOption(), { flush: 'post' })
+
+// 切换 Single/Multi = 重置查询上下文（2026-12-27 用户定稿）：清 Rule Name 输入值与下方卡片数据，
+// 结果卡回「暂无数据」空态（accumulated 清空即触发上面的同源重绘与 v-if 分支）
+watch(mode, () => {
+  ruleNameInput.value = ''
+  searched.value = false
+  errText.value = ''
+  searchEpoch.value++
+  tablePageIndex.value = 1
+  cursorNext.value = ''
+  tableRows.value = []
+  accumulated.value = []
+  tablePageContent.value = null
+})
 
 /* ===== Export（表格当前已加载行，doc §六） ===== */
 async function exportExcel(): Promise<void> {
@@ -270,101 +297,116 @@ async function exportExcel(): Promise<void> {
     fileName: t('perfReport.ruleDaily.exportName'),
   })
 }
-const searchDone = computed(() => searched.value && !loading.value && cursorNext.value === '' && accumulated.value.length > 0)
 </script>
 
 <template>
   <div class="vui-fill prd-page">
     <!-- 搜索卡：必填只对可见控件生效（doc §2.4——Single 下 Chart Base On 隐藏不校验） -->
     <FvCard border class="prd-search">
+      <!-- 查询卡两行（2026-12-27 用户定稿）：行1=五等分、开始/结束/环境占前三格；
+           行2=Single/Multi 开关 + Rule Name 吃满余宽 + 查询钮紧跟其后。
+           Chart Base On 已迁入结果卡右上角（同日定稿），本卡不再放 -->
       <v-form class="prd-search__form" @submit.prevent="search">
-        <FvTimer
-          v-model="start"
-          mode="datetime"
-          precision="minute"
-          required
-          :label="t('perfReport.common.startTime')"
-          :error-messages="issueMsg('start')"
-        />
-        <FvTimer
-          v-model="end"
-          mode="datetime"
-          precision="minute"
-          required
-          :label="t('perfReport.common.endTime')"
-          :error-messages="issueMsg('end')"
-        />
-        <FvTextSelect v-model="env" :items="envItems" :label="t('perfReport.common.environment')" required />
-        <FvRadioGroup v-model="mode" inline>
-          <FvRadio value="single" :label="t('perfReport.common.singleMode')" />
-          <FvRadio value="multi" :label="t('perfReport.common.multiMode')" />
-        </FvRadioGroup>
-
-        <FvTextInput
-          v-model="ruleNameInput"
-          :label="t('perfReport.common.ruleName')"
-          required
-          :error-messages="[...ruleNameIssue, ...singleCommaIssue]"
-          :placeholder="mode === 'multi' ? t('perfReport.ruleDaily.multiPlaceholder') : ''"
-        />
-        <FvTextSelect
-          v-if="mode === 'multi'"
-          v-model="chartBaseOn"
-          :items="CHART_BASE_KEYS.map((k) => ({ title: k, value: k }))"
-          :label="t('perfReport.common.chartBaseOn')"
-          required
-        />
-        <FvSearchButton :disabled="!canSearch || loading" :loading="loading" />
+        <div class="prd-row1">
+          <FvTimer
+            v-model="start"
+            mode="datetime"
+            precision="minute"
+            required
+            :label="t('perfReport.common.startTime')"
+            :error-messages="issueMsg('start')"
+          />
+          <FvTimer
+            v-model="end"
+            mode="datetime"
+            precision="minute"
+            required
+            :label="t('perfReport.common.endTime')"
+            :error-messages="issueMsg('end')"
+          />
+          <FvTextSelect v-model="env" :items="envItems" :label="t('perfReport.common.environment')" required :error-messages="envIssues" />
+        </div>
+        <div class="prd-row2">
+          <div class="prd-row2__mode">
+            <FvRadioGroup v-model="mode" inline>
+              <FvRadio value="single" :label="t('perfReport.common.singleMode')" />
+              <FvRadio value="multi" :label="t('perfReport.common.multiMode')" />
+            </FvRadioGroup>
+          </div>
+          <FvTextInput
+            class="prd-row2__rule"
+            v-model="ruleNameInput"
+            :label="t('perfReport.common.ruleName')"
+            required
+            :error-messages="[...ruleNameIssue, ...singleCommaIssue]"
+            :placeholder="mode === 'multi' ? t('perfReport.ruleDaily.multiPlaceholder') : ''"
+          />
+          <FvSearchButton :disabled="!canSearch || loading" :loading="loading" />
+        </div>
       </v-form>
     </FvCard>
 
     <FvAlertStrip v-if="errText" kind="error" :text="errText" class="prd-error" />
 
-    <!-- 结果卡：上半图表区 + 下半表格区（doc §三） -->
+    <!-- 结果卡（2026-12-27 用户定稿）：查询出结果前只显示「暂无数据」，图表与表格都不渲染；
+         有结果后上半图表区 + 下半表格区（doc §三），表格四边 5px 外边距（同 05 汇总卡方案） -->
     <FvCard border class="prd-result">
-      <div class="prd-result__chart">
-        <ChartPanel
-          :key="`chart-${searchEpoch}`"
-          :title="chartTitle"
-          file-name="rule-daily"
-          :height="300"
-          :option="chartOption"
-        />
-      </div>
-      <div class="prd-result__table">
-        <FvTable
-          :data="tableRows"
-          :loading="loading"
-          :page-content="tablePageContent"
-          infinite
-          row-key="_key"
-          :page-index="tablePageIndex"
-          @update:page-index="onPageIndexChange"
-        >
-          <FvTableHeader :title="t('perfReport.ruleDaily.col.date')" data-key="date" />
-          <FvTableHeader :title="t('perfReport.ruleDaily.col.ruleName')" data-key="ruleName" />
-          <FvTableHeader :title="t('perfReport.ruleDaily.col.count')" data-key="count" align="end" />
-          <!-- 8 个耗时列（秒）：fmt 3 位小数（真实后端 average 为完整浮点，2026-12-23 联调；ServerRuleReportView 同口径） -->
-          <FvTableHeader
-            v-for="k in COST_COLS"
-            :key="k"
-            :title="t(`perfReport.ruleDaily.col.${k}`)"
-            :data-key="k"
-            header-type="custom"
-            align="end"
+      <div v-if="!accumulated.length" class="prd-result__empty">{{ t('perfReport.common.noData') }}</div>
+      <template v-else>
+        <div class="prd-result__chart">
+          <ChartPanel
+            :key="`chart-${searchEpoch}`"
+            :title="''"
+            file-name="rule-daily"
+            :height="300"
+            :option="chartOption"
           >
-            <template #default="{ item }">
-              {{ fmt((item as MESRuleDailySummaryDto)[k]) }}
+            <!-- Chart Base On（2026-12-27 用户定稿）：与下载钮同排、图头左缘（与图表左缘对齐）；
+                 无 Label、默认第一项、仅 Multi 态 -->
+            <template v-if="mode === 'multi'" #head-left>
+              <FvTextSelect
+                v-model="chartBaseLabel"
+                :items="chartBaseOptions"
+                hide-details
+                class="prd-result__base"
+              />
             </template>
-          </FvTableHeader>
-        </FvTable>
-        <div class="prd-result__foot">
-          <span v-if="searchDone" class="prd-done">{{ t('perfReport.ruleDaily.searchDone') }}</span>
-          <FvNormalButton :disabled="accumulated.length === 0" @click="exportExcel">
-            {{ t('perfReport.ruleDaily.export') }}
-          </FvNormalButton>
+          </ChartPanel>
         </div>
-      </div>
+        <div class="prd-result__table">
+          <FvTable
+            :data="tableRows"
+            :loading="loading"
+            :page-content="tablePageContent"
+            infinite
+            row-key="_key"
+            :page-index="tablePageIndex"
+            @update:page-index="onPageIndexChange"
+          >
+            <FvTableHeader :title="t('perfReport.ruleDaily.col.date')" data-key="date" />
+            <FvTableHeader :title="t('perfReport.ruleDaily.col.ruleName')" data-key="ruleName" />
+            <FvTableHeader :title="t('perfReport.ruleDaily.col.count')" data-key="count" align="end" />
+            <!-- 8 个耗时列（秒）：fmt 3 位小数（真实后端 average 为完整浮点，2026-12-23 联调；ServerRuleReportView 同口径） -->
+            <FvTableHeader
+              v-for="k in COST_COLS"
+              :key="k"
+              :title="t(`perfReport.ruleDaily.col.${k}`)"
+              :data-key="k"
+              header-type="custom"
+              align="end"
+            >
+              <template #default="{ item }">
+                {{ fmt((item as MESRuleDailySummaryDto)[k]) }}
+              </template>
+            </FvTableHeader>
+          </FvTable>
+          <div class="prd-result__foot">
+            <FvNormalButton :disabled="accumulated.length === 0" @click="exportExcel">
+              {{ t('perfReport.ruleDaily.export') }}
+            </FvNormalButton>
+          </div>
+        </div>
+      </template>
     </FvCard>
   </div>
 </template>
@@ -381,13 +423,48 @@ const searchDone = computed(() => searched.value && !loading.value && cursorNext
 }
 .prd-search__form {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 16px;
+  flex-direction: column;
+  gap: 12px;
   padding: 12px;
 }
-.prd-mode-radio {
-  accent-color: var(--vui-primary);
+/* 行1：五等分（TXN 搜索卡定式），三控件占前三格、列距 8px 容得下 FvTimer 内容宽 189px；
+   Chart Base On 占 4~5 格（临时位） */
+.prd-row1 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px 8px;
+}
+/* 行2：开关 + Rule Name 吃满余宽 + 查询钮紧跟其后，钮与输入框底缘对齐 */
+.prd-row2 {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.prd-row2__rule {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 开关垂直居中于输入框控制区：输入框=24px 上置 Label 区+36px 控制高，
+   容器同高 60px、上垫 24px 后居中（模块1 深度检索开关同法） */
+.prd-row2__mode {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 60px;
+  padding-top: 24px;
+  flex: 0 0 auto;
+}
+/* 栅格/横排轨距由 gap 单一承担：字段外距归零（tokens 3/3/7 会撑轨、抬底缘） */
+.prd-row1 > .fv-timer,
+.prd-row1 > .fv-text-select,
+.prd-row2__rule {
+  margin: 0;
+}
+@media (max-width: 1279px) {
+  .prd-row1 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .prd-error {
   flex: 0 0 auto;
@@ -399,8 +476,24 @@ const searchDone = computed(() => searched.value && !loading.value && cursorNext
   flex-direction: column;
   overflow: hidden;
 }
+.prd-result__empty {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--vui-text-secondary);
+}
+/* 无 Label 下拉：抹掉 tokens 预留的 24px 上置 Label 区与字段外距（RuleLogDialog 同修） */
+.prd-result__base {
+  width: 140px;
+  flex: 0 0 auto; /* 压掉字段默认的 flex:1 1 auto 拉伸（否则 width 只作 basis 被撑满整行） */
+  padding-top: 0;
+  margin: 0;
+}
 .prd-result__chart {
   flex: 0 0 auto;
+  /* 与表格左右缘对齐（同 5px 内距，2026-12-27 用户定稿）；底 5px 作图-表间距 */
+  margin: 0 5px 5px;
 }
 .prd-result__table {
   flex: 1 1 auto;
@@ -408,9 +501,11 @@ const searchDone = computed(() => searched.value && !loading.value && cursorNext
   display: flex;
   flex-direction: column;
 }
+/* 表格四边 5px 外边距（参考 05 关键字告警汇总表格，2026-12-27 用户定稿） */
 .prd-result__table > :first-child {
   flex: 1 1 auto;
   min-height: 0;
+  margin: 5px;
 }
 .prd-result__foot {
   flex: 0 0 auto;
@@ -418,9 +513,5 @@ const searchDone = computed(() => searched.value && !loading.value && cursorNext
   align-items: center;
   gap: 12px;
   padding: 6px 12px 10px;
-}
-.prd-done {
-  font-size: 12px;
-  color: var(--vui-text-secondary);
 }
 </style>

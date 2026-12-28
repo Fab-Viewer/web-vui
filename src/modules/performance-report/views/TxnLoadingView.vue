@@ -33,7 +33,6 @@ const env = ref('')
 const envItems = ref<string[]>([])
 const loading = ref(false)
 const errText = ref('')
-const searched = ref(false)
 /** 查询结果缓存（series 转置后的稀疏序列） */
 const chart = shallowRef<{ series: { key: string; points: BucketPoint[] }[]; full: { start: number; end: number } }>()
 const option = shallowRef<unknown>()
@@ -70,7 +69,6 @@ async function search(): Promise<void> {
       startTime: toApiTime14(start.value),
       endTime: toApiTime14(end.value),
     })
-    searched.value = true
     // points[{time, countBySource[]}] → 按 SOURCE_REQ 转置为每来源一条稀疏序列（ALL 恒在）
     const bySource = new Map<string, BucketPoint[]>()
     for (const p of data.points) {
@@ -119,7 +117,7 @@ function onPanelReady(api: { getInstance: () => EChartsInstance | undefined; get
       // 不挂回退/重置钮：onState 无消费方（缩窗职能归常驻滑轨，2026-12-24 用户定稿）
       onState: () => {},
     },
-    { type: 'line', legendCenter: true, slider: 'always' },
+    { type: 'line', slider: 'always' },
   )
   ctrl.bind(inst, host)
 }
@@ -177,8 +175,9 @@ function onPanelReady(api: { getInstance: () => EChartsInstance | undefined; get
           @theme-change="ctrl?.render()"
         />
       </FvCard>
-      <FvCard v-else-if="searched && !loading" border class="ptl-empty">
-        <span>{{ t('perfReport.txnLoading.empty') }}</span>
+      <!-- 空态卡（2026-12-28 用户定稿，doc 02 结果卡同口径）：无结果即铺满图区剩余高度、居中「暂无数据」 -->
+      <FvCard v-else border class="ptl-empty">
+        <span>{{ t('perfReport.common.noData') }}</span>
       </FvCard>
     </div>
   </div>
@@ -242,11 +241,13 @@ function onPanelReady(api: { getInstance: () => EChartsInstance | undefined; get
   display: flex;
   flex-direction: column;
 }
+/* 空态卡铺满图区余量（doc 02 定式）：flex 档同图卡，min-height 保底 */
 .ptl-empty {
+  flex: 1 1 auto;
+  min-height: 280px;
   display: grid;
   place-items: center;
   color: var(--vui-text-secondary);
   font-size: 13px;
-  padding: 48px 0;
 }
 </style>
