@@ -1,8 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import { APP_VERSION, getModuleVersion } from '@/modules/registry'
-import { setUiVersion } from '@/shared/utils/tx'
-
 import HomeView from '@/app/views/HomeView.vue'
 import LoginView from '@/app/views/LoginView.vue'
 import NotFoundView from '@/app/views/NotFoundView.vue'
@@ -54,13 +51,6 @@ const router = createRouter({
       meta: { public: true, allowAuthed: true },
     },
   ],
-})
-
-// 交易头版本上下文（2026-10-17）：txId 末段 = 发起请求的 UI 模块版本（FvModule.version），
-// 非模块路由（登录/首页）回退 app 壳版本
-router.afterEach((to) => {
-  const moduleId = to.meta.moduleId as string | undefined
-  setUiVersion(moduleId ? getModuleVersion(moduleId) : APP_VERSION)
 })
 
 router.beforeEach((to) => {

@@ -18,7 +18,6 @@ const performanceReportModule: FvModule = {
   key: 'perfReport.nav.root',
   icon: 'fas fa-gauge-high',
   url: '/performance-report',
-  version: '1.0.0',
   order: 40,
   features: [
     {

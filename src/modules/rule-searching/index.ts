@@ -20,7 +20,6 @@ const ruleSearchingModule: FvModule = {
   // 模块组 URL 与功能路由 URL 分离（2026-10-16）：同串会让模块授权串同时成为
   // 功能的"自身授权"，权限树中该行无法呈现被动选中（用户定稿改注册表）
   url: '/log-searching',
-  version: '1.1.0',
   order: 10,
   features: [
     {

@@ -10,11 +10,13 @@ import { i18n } from './app/i18n'
 import { loadRuntimeConfig, setAuthTokenGetter, setUnauthorizedHandler } from '@/shared/api/http'
 import { installGlobalErrorGuard } from '@/shared/utils/globalError'
 import { useAuthStore } from '@/app/stores/auth'
+import { setUiVersion } from '@/shared/utils/tx'
 import APP_VERSION from 'virtual:app-version'
 
-// 版本指纹（2026-12-28）：启动即打印一行——与头像悬停提示、部署侧站点根 VERSION 文件（deploy.sh
-// 生成）同源对照，排查问题截图/粘贴可直接报版本
-console.info(`[vui] ${APP_VERSION.version}+${APP_VERSION.sha} built ${APP_VERSION.builtAt}`)
+// 版本指纹（2026-12-28 用户定稿）：启动即定版+打印——头像悬停提示同源；交易头 txId 末段
+// 全局用同一指纹（v{三级版本}-{git sha}），后端据此识别是哪个构建发的请求
+setUiVersion(APP_VERSION)
+console.info(`[vui] ${APP_VERSION}`)
 
 // 部署期运行时配置（public/app-config.json）先于挂载加载：首请求前 Host 优先级已就位
 await loadRuntimeConfig()

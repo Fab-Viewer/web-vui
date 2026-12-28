@@ -12,7 +12,6 @@ const securityModule: FvModule = {
   key: 'security.nav.root',
   icon: 'fas fa-shield-halved',
   url: '/security',
-  version: '1.0.0',
   order: 15,
   features: [
     {

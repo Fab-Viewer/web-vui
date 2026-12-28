@@ -23,7 +23,6 @@ const monitorAlarmModule: FvModule = {
   key: 'monitorAlarm.nav.root',
   icon: 'fas fa-bell',
   url: '/monitor-alarm',
-  version: '1.0.0',
   order: 30,
   features: [
     {

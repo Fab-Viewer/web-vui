@@ -59,8 +59,6 @@ export interface FvModule {
   url: string
   /** 模块排序（默认 0，升序） */
   order?: number
-  /** UI 模块版本号（2026-10-17）：随请求交易头 txId 末段下发，后端据此识别哪个 UI 哪个版本发的请求 */
-  version: string
   /** 功能列表：菜单（二级起）/ 路由 / 权限目录的唯一样本 */
   features: FvFeature[]
   /** 模块私有词典（键名以模块 id 为命名空间） */

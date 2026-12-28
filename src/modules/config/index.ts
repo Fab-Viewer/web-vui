@@ -16,7 +16,6 @@ const configModule: FvModule = {
   key: 'config.nav.root',
   icon: 'fas fa-screwdriver-wrench',
   url: '/config',
-  version: '1.0.0',
   order: 20,
   features: [
     {

@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import dayjs from 'dayjs'
 
 import { getNavModules } from '@/modules/registry'
 import type { FvFeature } from '@/shared/module'
@@ -135,10 +134,9 @@ const themeIcon = computed(() => (isDark.value ? 'fas fa-sun' : 'fas fa-moon'))
 // ===== 用户菜单：修改密码 / 登出 =====
 const userMenu = ref(false)
 
-/* 版本指纹（2026-12-28）：头像悬停展示——构建期虚拟模块 virtual:app-version 注入（vite.config
-   appVersionPlugin：package.json 版本号+git sha+构建时刻），与启动 console、部署侧站点根
-   VERSION 文件（deploy.sh 生成）同源对照 */
-const versionLabel = `${APP_VERSION.version} · ${APP_VERSION.sha} · ${dayjs(APP_VERSION.builtAt).format('YYYY-MM-DD HH:mm')}`
+/* 版本指纹（2026-12-28 用户定稿）：头像悬停展示——构建期虚拟模块 virtual:app-version 注入
+   v{三级版本}-{git sha} 单串，与启动 console、交易头 txId 末段同源 */
+const versionLabel = APP_VERSION
 const dialog = useModalDialog()
 const toast = useAlertToast()
 

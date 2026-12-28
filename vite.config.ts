@@ -7,9 +7,10 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import vuetify from 'vite-plugin-vuetify'
 
-// 构建期版本指纹（2026-12-28）：package.json 版本号 + 当前提交短 sha + 构建时刻——经虚拟模块
-// virtual:app-version 注入（main.ts 启动 console + FvShell 头像悬停提示共用）；部署侧站点根
-// VERSION 文件（deploy.sh 生成，同 sha 同源）可对照。dev server 启动时同样注入（sha=HEAD）。
+// 构建期版本指纹（2026-12-28 用户定稿）：`v{三级版本}-{git 短 sha}`——版本号取 package.json
+// （人工按 semver 三级 bump）、sha 取当前提交。经虚拟模块 virtual:app-version 注入一个字符串：
+// 头像悬停提示 / main.ts 启动 console / 交易头 txId 末段（setUiVersion）三处同源共用；部署侧
+// 站点根 VERSION 文件（deploy.sh 生成）同 sha 可对照。dev server 启动时同样注入（sha=HEAD）。
 // 不用 define：rolldown-vite（vite 8）dev 转换不落 define 替换（实测 /src 模块保持原标识符）
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf-8')) as { version: string }
 
@@ -21,16 +22,16 @@ function gitShortSha(): string {
   }
 }
 
-/** 版本指纹虚拟模块：import APP_VERSION from 'virtual:app-version' */
+/** 版本指纹虚拟模块：import APP_VERSION from 'virtual:app-version'（默认导出即指纹串） */
 function appVersionPlugin(): Plugin {
-  const build = { version: pkg.version, sha: gitShortSha(), builtAt: new Date().toISOString() }
+  const label = `v${pkg.version}-${gitShortSha()}`
   return {
     name: 'vui-app-version',
     resolveId(id) {
       return id === 'virtual:app-version' ? '\0virtual:app-version' : null
     },
     load(id) {
-      return id === '\0virtual:app-version' ? `export default ${JSON.stringify(build)}` : null
+      return id === '\0virtual:app-version' ? `export default ${JSON.stringify(label)}` : null
     },
   }
 }

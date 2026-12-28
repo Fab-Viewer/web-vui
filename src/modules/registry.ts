@@ -55,14 +55,6 @@ export function getNavModules(isGranted?: (url: string) => boolean): FvModule[] 
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 }
 
-/** UI 壳（app 层）版本：非模块路由（登录/首页等）发起的请求以此版本下发 */
-export const APP_VERSION = '1.0.0'
-
-/** 模块 UI 版本（交易头 txId 末段来源，2026-10-17） */
-export function getModuleVersion(id: string): string {
-  return modules.find((m) => m.id === id)?.version ?? APP_VERSION
-}
-
 /** 模块清单原样暴露（权限树适配器等消费方自行遍历功能树） */
 export function getModules(): readonly FvModule[] {
   return modules
