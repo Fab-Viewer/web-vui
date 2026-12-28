@@ -579,6 +579,21 @@ function onWrapperScroll() {
   }
 }
 
+/* ===== 横滚轴锁（2026-12-28 用户报告「横向滚动时还会触发纵向向下滚动」）：wrapper 纵横同容器，
+   触板/滚轮横向手势常带纵向分量（或斜向手势），原生把 dy 也滚下去=根因。横向主导（dx≠0 且
+   |dx|≥|dy|）时 preventDefault 吃掉原生双轴滚动、只手动落 scrollLeft；纵向主导交原生不动。
+   须非被动监听（需 preventDefault）；ctrlKey=捏合缩放放行 ===== */
+function onWrapperWheel(e: WheelEvent) {
+  if (e.ctrlKey) return
+  const w = wrapperEl
+  if (!w || e.deltaX === 0 || Math.abs(e.deltaY) > Math.abs(e.deltaX)) return
+  e.preventDefault()
+  // deltaMode 1=行（Firefox）/2=页 归一成像素；Chrome/Edge 恒 0=像素（本项目仅 ::-webkit-scrollbar 口径）
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w.clientHeight : 1
+  const max = w.scrollWidth - w.clientWidth
+  w.scrollLeft = Math.min(Math.max(w.scrollLeft + e.deltaX * k, 0), Math.max(max, 0))
+}
+
 /* ===== 自绘横向滚动条（2026-10-18 定稿）：原生横轨画在滚动容器边缘，横向滚动时从 sticky 右缘
    操作列下方穿过、观感"切进"操作列；改为自绘一条：溢出时常驻，**右端按操作列宽度让位**
    （滚动条永不出现在操作列下），拇指拖拽与 wrapper.scrollLeft 双向同步，轨点击跳位。
@@ -627,6 +642,9 @@ function scrollByThumbLeft(left: number) {
 }
 
 function onXTrackDown(e: PointerEvent) {
+  // preventDefault（2026-12-28）：自绘浮轨悬浮于表格内容上方，pointerdown 不拦=浏览器按文本
+  // 选手势起步、锚点落在轨底下的行——拖拇指横滚误选中数据（用户报告）。拦掉选中起步即可
+  e.preventDefault()
   armXBarWide()
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
   scrollByThumbLeft(e.clientX - rect.left - xBar.thumbW / 2)
@@ -634,6 +652,7 @@ function onXTrackDown(e: PointerEvent) {
 
 function onXThumbDown(e: PointerEvent) {
   e.stopPropagation()
+  e.preventDefault() // 同 onXTrackDown：拖拇指不触发文本框选
   armXBarWide()
   const startX = e.clientX
   const startLeft = xBar.left
@@ -690,6 +709,7 @@ function scrollByThumbTop(offset: number) {
 }
 
 function onYTrackDown(e: PointerEvent) {
+  e.preventDefault() // 同 onXTrackDown：拖纵轨不触发文本框选
   armYbarIdle()
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
   scrollByThumbTop(e.clientY - rect.top - yBar.thumbH / 2)
@@ -697,6 +717,7 @@ function onYTrackDown(e: PointerEvent) {
 
 function onYThumbDown(e: PointerEvent) {
   e.stopPropagation()
+  e.preventDefault() // 同 onXTrackDown：拖拇指不触发文本框选
   armYbarIdle()
   const startY = e.clientY
   const startOffset = yBar.offset
@@ -715,8 +736,10 @@ function syncWrapperRef() {
   const w = root.querySelector('.v-table__wrapper') as HTMLElement | null
   if (w !== wrapperEl) {
     wrapperEl?.removeEventListener('scroll', onWrapperScroll)
+    wrapperEl?.removeEventListener('wheel', onWrapperWheel)
     wrapperEl = w
     w?.addEventListener('scroll', onWrapperScroll, { passive: true })
+    w?.addEventListener('wheel', onWrapperWheel) // 非被动：轴锁需 preventDefault（见 onWrapperWheel）
     // RO 随 wrapper 换挂（2026-12-15 infinite 兜底）：挂载首帧 wrapper 可能还不存在
     // （页面取数遮罩等），一次性 onMounted 建观察会漏 → 新 wrapper 出现即改挂
     xResizeObs?.disconnect()
@@ -806,6 +829,7 @@ watch(columns, () => void nextTick(() => {
 }))
 onBeforeUnmount(() => {
   wrapperEl?.removeEventListener('scroll', onWrapperScroll)
+  wrapperEl?.removeEventListener('wheel', onWrapperWheel)
   xResizeObs?.disconnect()
   window.clearTimeout(ybarHideTimer)
   window.clearTimeout(xBarWideTimer)
@@ -1367,10 +1391,14 @@ onBeforeUnmount(() => {
   bottom: 2px;
   height: 10px;
   z-index: 5;
+  /* 同 .fv-table__ybar：拖轨不触发文本框选（2026-12-28） */
+  user-select: none;
 }
 
 /* 自绘纵轨：贴容器右缘悬浮（right:2/宽 6），top 由内联（表头之下）、底缘恒贴容器底 2px
-   （与横轨右缘相邻不相交，不让位）；停滚 3s --idle 淡出（pointer-events 关闭，不拦点击） */
+   （与横轨右缘相邻不相交，不让位）；停滚 3s --idle 淡出（pointer-events 关闭，不拦点击）。
+   user-select:none（2026-12-28）：浮轨悬浮于表格内容上方，拖轨起步的框选手势不许落到
+   底下的表格文本（JS 侧 pointerdown preventDefault 同口径，双保险） */
 .fv-table__ybar {
   position: absolute;
   right: 2px;
@@ -1378,6 +1406,7 @@ onBeforeUnmount(() => {
   width: 6px;
   z-index: 5;
   transition: opacity 0.4s ease;
+  user-select: none;
 }
 
 .fv-table__ybar--idle {
