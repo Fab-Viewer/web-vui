@@ -135,6 +135,22 @@ export default {
         lockPrefix: 'Lock',
         callPrefix: 'Call',
       },
+      pie: {
+        /** Nested-pie slice names (legend/labels/tooltip) */
+        mesLocked: 'MES + Locked',
+        called: 'Called',
+        mes: 'MES',
+        lockPrefix: 'Lock',
+      },
+      rate: {
+        /** Cal-rate bar names (first three carry the Server Category prefix) */
+        countRate: 'Count Rate',
+        costRate: 'Cost Rate',
+        costRateMes: 'Cost Rate(MES)',
+        ruleSuccess: 'Rule Success',
+        checkPoint: 'Check Point',
+        checkPointMes: 'Check Point(MES)',
+      },
       tid: {
         /** Copy button on abbreviated TID cells (aria-label / tooltip); success feedback reuses common.copied */
         copy: 'Copy TID',

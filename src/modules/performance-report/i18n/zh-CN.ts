@@ -7,9 +7,9 @@ export default {
   perfReport: {
     nav: {
       root: '性能报告',
-      serverRule: 'MES服务性能报告',
+      serverRule: 'MES Server 性能报告',
       ruleDaily: 'MES Rule性能报告',
-      serverLoading: 'MES服务负载报告',
+      serverLoading: 'MES Server 负载报告',
       txnLoading: 'MES TXN负载报告',
       txnLoadingBalance: 'MES TXN负载均衡报告',
     },
@@ -73,12 +73,12 @@ export default {
     },
     serverRule: {
       allRulesCost: '全部 Rule 耗时',
-      loadFailed: '服务 Rule 性能报告加载失败',
+      loadFailed: 'Server Rule 性能报告加载失败',
       export: '导出',
-      exportUpperName: 'MES 服务 Rule 性能报告',
-      exportTopName: 'MES 服务 Rule Top500',
+      exportUpperName: 'MES Server Rule 性能报告',
+      exportTopName: 'MES Server Rule Top500',
       exportRow: '导出',
-      top500: 'Top 500',
+      top500: '最慢 500 条',
       top500Exact: 'Rule 名称 精确匹配',
       refetch: '重新拉取',
       ruleLogBtn: 'Rule 日志',
@@ -107,8 +107,8 @@ export default {
       col: {
         serverCategory: 'Server 类别',
         ruleName: 'Rule 名称',
-        inline: 'Inline',
-        checkpoint: 'Check Point',
+        inline: '重点关注',
+        checkpoint: '检查点',
         count: '数量',
         successCount: '成功数',
         failedCount: '失败数',
@@ -130,11 +130,27 @@ export default {
         hangInfo: 'Server 挂起',
         hangShort: '挂起',
         ruleResult: 'Rule 结果',
-        hostIp: 'Host IP',
+        hostIp: '主机IP',
         tid: 'TID',
         /** 动态耗时列头前缀（2026-12-28 对齐模块 1：中文=锁 / 调用、英文仍 Lock / Call） */
         lockPrefix: '锁',
         callPrefix: '调用',
+      },
+      pie: {
+        /** 图2 嵌套饼切片名（图例/标注/tooltip 共用） */
+        mesLocked: 'MES + 锁',
+        called: '调用子系统',
+        mes: 'MES',
+        lockPrefix: '锁',
+      },
+      rate: {
+        /** 图3 比例柱条目名（前 3 条带 Server Category 前缀） */
+        countRate: '数量占比',
+        costRate: '耗时占比',
+        costRateMes: '耗时占比(MES)',
+        ruleSuccess: 'Rule 成功率',
+        checkPoint: '检查点',
+        checkPointMes: '检查点(MES)',
       },
       tid: {
         /** TID 缩写格的复制钮（aria-label / tooltip）；成功反馈复用 common.copied */

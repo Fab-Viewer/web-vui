@@ -70,12 +70,22 @@ export function buildCostDistOption(dist: MESServerCostDistDto): EChartsCoreOpti
   }
 }
 
+/** 中嵌套饼切片名（图例/标注/tooltip 共用；2026-12-28 双语批走 i18n，缺省英文） */
+export interface NestedPieLabels {
+  mesLocked: string
+  called: string
+  mes: string
+  /** LOCK 对象切片名前缀（2026-12-28 用户定稿：锁 Lot / Lock Lot——与动态列表头同形式） */
+  lockPrefix: string
+}
+
 /** 中嵌套饼：选中行就地算（MES+Locked / Called 内饼 + MES 自身与各 LOCK 对象外环）。
  *  配色与右图分开（2026-12-28 用户定稿）：MES 系两片改用 PALETTE[1]（原 --vui-primary 绿与右图柱同色），
  *  LOCK 外环片从 PALETTE[2] 起轮转避让内饼两片；每片占比标注对齐左饼（{b}\n{d}%）——内饼片大走
  *  inside 白字，外环走左饼同款外侧标注 + hideOverlap 防多 LOCK 片重叠 */
-export function buildNestedPieOption(row: MESServerRulePerDto): EChartsCoreOption {
+export function buildNestedPieOption(row: MESServerRulePerDto, labels?: Partial<NestedPieLabels>): EChartsCoreOption {
   const { textSec, split, tooltipBg } = baseTextColor()
+  const L = { mesLocked: 'MES + Locked', called: 'Called', mes: 'MES', lockPrefix: 'Lock', ...labels }
   const total = Math.max(0, row.total)
   const called = Math.min(row.totalCalled, total)
   const mesLocked = Math.max(0, total - called)
@@ -106,8 +116,8 @@ export function buildNestedPieOption(row: MESServerRulePerDto): EChartsCoreOptio
         label: innerLabel,
         labelLayout: { hideOverlap: true },
         data: [
-          { name: 'MES + Locked', value: Number(mesLocked.toFixed(2)), itemStyle: { color: PALETTE[1] } },
-          { name: 'Called', value: Number(called.toFixed(2)), itemStyle: { color: PALETTE[0] } },
+          { name: L.mesLocked, value: Number(mesLocked.toFixed(2)), itemStyle: { color: PALETTE[1] } },
+          { name: L.called, value: Number(called.toFixed(2)), itemStyle: { color: PALETTE[0] } },
         ],
       },
       {
@@ -118,9 +128,9 @@ export function buildNestedPieOption(row: MESServerRulePerDto): EChartsCoreOptio
         label: outerLabel,
         labelLayout: { hideOverlap: true },
         data: [
-          { name: 'MES', value: Number(mesSelf.toFixed(2)), itemStyle: { color: PALETTE[1] } },
+          { name: L.mes, value: Number(mesSelf.toFixed(2)), itemStyle: { color: PALETTE[1] } },
           ...lockItems.map((c, i) => ({
-            name: c.group,
+            name: `${L.lockPrefix} ${c.group}`,
             value: Number((c.summary ?? 0).toFixed(2)),
             itemStyle: { color: PALETTE[(i + 2) % PALETTE.length] },
           })),
@@ -131,23 +141,43 @@ export function buildNestedPieOption(row: MESServerRulePerDto): EChartsCoreOptio
   }
 }
 
+/** 右横向比例柱条目名（yAxis/tooltip 共用；2026-12-28 双语批走 i18n，缺省英文） */
+export interface CalRateLabels {
+  countRate: string
+  costRate: string
+  costRateMes: string
+  ruleSuccess: string
+  checkPoint: string
+  checkPointMes: string
+}
+
 /** 右横向比例柱：6 条（§3.4），rates=接口 3 出参（柱 1/2/3/6 后端算），柱 4/5 前端就地算 */
 export function buildCalRateOption(
   serverCategory: string,
   row: MESServerRulePerDto,
   rates: MESServerRuleCalRateDto | undefined,
+  labels?: Partial<CalRateLabels>,
 ): EChartsCoreOption {
   const { textSec, split, tooltipBg } = baseTextColor()
+  const L = {
+    countRate: 'Count Rate',
+    costRate: 'Cost Rate',
+    costRateMes: 'Cost Rate(MES)',
+    ruleSuccess: 'Rule Success',
+    checkPoint: 'Check Point',
+    checkPointMes: 'Check Point(MES)',
+    ...labels,
+  }
   const pct = (v: number | undefined) => Math.round(Math.min(1, Math.max(0, v ?? 0)) * 1000) / 10
   const bars = [
-    { name: `${serverCategory} Count Rate`, value: pct(rates?.countRate) },
-    { name: `${serverCategory} Cost Rate`, value: pct(rates?.costRate) },
-    { name: `${serverCategory} Cost Rate(MES)`, value: pct(rates?.mesCostRate) },
+    { name: `${serverCategory} ${L.countRate}`, value: pct(rates?.countRate) },
+    { name: `${serverCategory} ${L.costRate}`, value: pct(rates?.costRate) },
+    { name: `${serverCategory} ${L.costRateMes}`, value: pct(rates?.mesCostRate) },
     // 柱 4 Rule Success：前端算 successCount ÷ count（§3.4）
-    { name: 'Rule Success', value: row.count > 0 ? pct(row.successCount / row.count) : 0 },
+    { name: L.ruleSuccess, value: row.count > 0 ? pct(row.successCount / row.count) : 0 },
     // 柱 5 Check Point：前端直接显示接口 1 checkpoint（0~1 → %）
-    { name: 'Check Point', value: pct(row.checkpoint) },
-    { name: 'Check Point(MES)', value: pct(rates?.checkPointMes) },
+    { name: L.checkPoint, value: pct(row.checkpoint) },
+    { name: L.checkPointMes, value: pct(rates?.checkPointMes) },
   ]
   return {
     animation: false,

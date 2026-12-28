@@ -11,7 +11,7 @@ defineOptions({ name: 'performance-report-server-rule' })
 // Full Log / Rule Log / Hang 弹窗走模块内复刻件（§5.5/§5.6）。
 // 2026-12-28 走查批：搜索卡栅格 5 条件等分 + 查询钮紧跟 Rule Result 底缘对齐、环境未选红提示落控件、
 // 未查询空态卡、列抽屉对齐模块 1 三段式、Top 500 开关移 Export 后、Top 500 卡向下延展（结果区滚动，
-// 与结果卡同高 + 开启自动滚到卡顶）；Top 500 Actions more 菜单拆成表下按钮行（模块 1 结果卡同款：
+// 与结果卡同高 + 开启滚动至上一卡表脚的 Top 500 开关恰好露出）；Top 500 Actions more 菜单拆成表下按钮行（模块 1 结果卡同款：
 // Export 软禁用｜Rule Log / Full Log 跟随 select-mode=single 行点击高亮）；Hang Info 迁模块1 口径
 // （末列恒最后 + FvNormalButton tonal error「挂起 (N)」恒渲染）+ Hang 弹窗词典对齐；Top 500 时间列
 // 显 'YYYY-MM-DD HH:mm:ss'（wire14 只转展示）+ TID 列 FvEllipsisCopy 20 字缩写复制 + 两表 5px 外边距
@@ -236,10 +236,28 @@ async function loadCalRate(): Promise<void> {
   }
 }
 
-/* ===== 中/右图 option ===== */
-const midOption = computed(() => (selectedRow.value ? buildNestedPieOption(selectedRow.value) : undefined))
+/* ===== 中/右图 option（切片/条目名走 i18n，2026-12-28 双语批） ===== */
+const midOption = computed(() =>
+  selectedRow.value
+    ? buildNestedPieOption(selectedRow.value, {
+        mesLocked: t('perfReport.serverRule.pie.mesLocked'),
+        called: t('perfReport.serverRule.pie.called'),
+        mes: t('perfReport.serverRule.pie.mes'),
+        lockPrefix: t('perfReport.serverRule.pie.lockPrefix'),
+      })
+    : undefined,
+)
 const rightOption = computed(() =>
-  selectedRow.value ? buildCalRateOption(selectedRow.value.serverCategory, selectedRow.value, calRate.value) : undefined,
+  selectedRow.value
+    ? buildCalRateOption(selectedRow.value.serverCategory, selectedRow.value, calRate.value, {
+        countRate: t('perfReport.serverRule.rate.countRate'),
+        costRate: t('perfReport.serverRule.rate.costRate'),
+        costRateMes: t('perfReport.serverRule.rate.costRateMes'),
+        ruleSuccess: t('perfReport.serverRule.rate.ruleSuccess'),
+        checkPoint: t('perfReport.serverRule.rate.checkPoint'),
+        checkPointMes: t('perfReport.serverRule.rate.checkPointMes'),
+      })
+    : undefined,
 )
 const chartTitle = computed(() => (cat.value ? `${env.value} : ${cat.value}` : env.value))
 
@@ -258,14 +276,24 @@ const top500Loading = ref(false)
 
 /** Top 500 卡引用：开启即滚入视口（卡片向下延展在结果区折叠线以下，2026-12-28 走查批） */
 const topCard = ref<InstanceType<typeof FvCard> | null>(null)
+/** 结果区滚动容器（2026-12-28 走查批）：滚动目标精算用 */
+const belowEl = ref<HTMLElement | null>(null)
 
 watch(top500Enabled, async (on) => {
   // 情况 3：未 Search 就打开 → 只显示空表不查询；情况 4：Search 后打开 → 查第一批
   if (!on || !searchedOnce.value) return
   if (top500Accumulated.value.length === 0) void loadTop500(1)
-  // 卡与结果卡同高、向下延展在结果区折叠线以下：打开即滚到卡顶（2026-12-28 用户定稿）
+  // 开启即平滑滚动到「上一卡表脚（含 Top 500 开关）恰好露出在结果区顶缘」：
+  // 纯滚到卡顶（block:'start'）会把上一卡整个顶出视口、开关不可见（2026-12-28 用户定稿）
   await nextTick()
-  topCard.value?.$el?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  const below = belowEl.value
+  const card = topCard.value?.$el as HTMLElement | undefined
+  if (!below || !card) return
+  const belowTop = below.getBoundingClientRect().top
+  const cardTop = card.getBoundingClientRect().top - belowTop + below.scrollTop
+  const foot = (card.previousElementSibling as HTMLElement | null)?.querySelector('.psr-table__foot') as HTMLElement | null
+  const target = foot ? foot.getBoundingClientRect().top - belowTop + below.scrollTop : cardTop
+  below.scrollTo({ top: target, behavior: 'smooth' })
 })
 
 function top500Cond() {
@@ -481,7 +509,7 @@ function fmtWire14(v: string): string {
 
     <!-- 结果区（2026-12-28 走查批）：搜索卡以下唯一纵向滚动区——Top 500 卡开启向下延展、不压缩上表；
          未进行任何查询时整区=空态卡居中「暂无数据」（doc 02 结果卡同口径） -->
-    <div class="psr-below">
+    <div ref="belowEl" class="psr-below">
       <template v-if="searchedOnce">
         <!-- Rule Report 卡（§三）：上三图 + 上表 + 表下 动态耗时列/Export/Top 500 开关 -->
         <FvCard border class="psr-report">
@@ -539,7 +567,8 @@ function fmtWire14(v: string): string {
               </FvTableHeader>
               <FvTableHeader :title="t('perfReport.serverRule.col.inline')" data-key="inline" header-type="custom">
                 <template #default="{ item }">
-                  {{ (item as PerRow).inline ? 'true' : 'false' }}
+                  <!-- 全大写（2026-12-28 用户定稿）；导出仍小写 true/false 不动 -->
+                  {{ (item as PerRow).inline ? 'TRUE' : 'FALSE' }}
                 </template>
               </FvTableHeader>
               <FvTableHeader :title="t('perfReport.serverRule.col.checkpoint')" data-key="checkpoint" header-type="custom" align="end">
