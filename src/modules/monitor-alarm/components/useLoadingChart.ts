@@ -250,7 +250,8 @@ export function createLoadingChart(source: LoadingChartSource, cb: LoadingChartC
             top: 2,
             // 图例水平居中（2026-12-27 用户定稿，TXN 负载报告 legendCenter 同档）
             left: 'center',
-            icon: 'roundRect',
+            // 图标随系列默认（线段+符号），与 MES Rule 性能报告折线图图例一致（2026-12-28 用户定稿，
+            // 原 roundRect 色块覆盖撤除）
             itemWidth: 12,
             itemHeight: 8,
             textStyle: { color: textSec, fontSize: 12 },
