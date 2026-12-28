@@ -90,8 +90,9 @@ function controlUrlsOf(features: FvFeature[]): string[] {
 }
 
 function buildFeatures(features: FvFeature[], moduleUrl: string, path: string, parentId: string): FvTreeNode[] {
-  // 与旧权限树投影一致：无控件的叶子功能不入权限树（无受管控项可配）
-  return features.filter((f) => f.children?.length || f.controls?.length).map((f, i) => {
+  // 叶子功能一律入树（2026-12-28 用户定稿「每个菜单都要加权限」：菜单级 Function 点独立可配，
+  // 无控件的叶子 = 纯菜单权限行）；功能组仍以有 children 为准入树
+  return features.filter((f) => f.children?.length || f.url).map((f, i) => {
     const childPath = `${path}/${i}`
     const id = `f:${f.id}`
     // 功能组（children 非空）的 controls 一律失效（用户定稿 2026-10-16）

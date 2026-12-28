@@ -82,6 +82,11 @@ export default {
       refetch: 'Refetch',
       ruleLogBtn: 'Rule Log',
       fullLogBtn: 'Full Log',
+      control: {
+        /** Permission-tree control names (2026-12-28: log download buttons gated) */
+        ruleLog: 'Rule Log download',
+        fullLog: 'Full Log download',
+      },
       drawer: {
         /** 三段式抽屉（2026-12-28 对齐模块 1）：标题栏 + 可显示列勾选区 + 仅确认钮 */
         title: 'Select columns to display',

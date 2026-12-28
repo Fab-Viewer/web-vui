@@ -122,6 +122,7 @@ registerMock('GET', '/security-management/api/v1/auth/permissions', ({ params })
       'Control:/monitor-alarm/log-monitor/view-resolve', // 功能级通配：关键字告警展示页 Resolve 动作（模块2 · 05，2026-12-24）
       'Control:/monitor-alarm/srv-hang-monitor/view-resolve', // 功能级通配：Server Hang 告警展示页 Resolve 动作（模块2 · 06，2026-12-24）
       'Function:/performance-report', // 模块级放行（性能报告，2026-12-15 模块3 立项新增）
+      'Control:/performance-report/server-rule', // 功能级通配：Server 性能报告页全部控件（Rule Log/Full Log 日志下载点，2026-12-28）
       'Control:/log-searching/mes-rule-info', // 功能级通配：检索页全部控件（含 DownloadRawLog/DownloadAllLog 下载点）
       'Control:/log-searching/rule-analysis', // 功能级通配：实效分析页全部控件（含 DownloadAllLog，2026-12-16 模块1 三页立项）
       'Control:/log-searching/raw-log-download', // 功能级通配：原始日志下载页全部控件（含 DownloadOriginalLog）

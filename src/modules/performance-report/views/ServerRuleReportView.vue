@@ -39,6 +39,7 @@ import FvTextSelect from '@/shared/components/FvTextSelect.vue'
 import FvTextInput from '@/shared/components/FvTextInput.vue'
 import FvTimer from '@/shared/components/FvTimer.vue'
 import { openInteractiveDialog } from '@/shared/dialog/openInteractiveDialog'
+import { usePermissionStore } from '@/app/stores/permission'
 import { downloadBlob } from '@/shared/utils/download'
 import { minutesAgo, nowMinute, toApiTime14, validateTimeRange } from '@/shared/utils/time'
 import type { EChartsCoreOption } from 'echarts/core'
@@ -55,6 +56,13 @@ const MAX_SPAN_DAYS = 30
 const COST_COLS = ['max', 'p98', 'p95', 'p90', 'min', 'total', 'average', 'stdev'] as const
 
 const { t } = useI18n()
+
+/* ===== 权限（2026-12-28 用户定稿：日志下载两钮加控件权限，模块1 日志下载 disabled 门控同口径）=====
+ * computed 保持响应——权限清单可能晚于页面挂载到位（SystemMiscView canEdit 同口径） */
+const FEATURE_URL = '/performance-report/server-rule'
+const permission = usePermissionStore()
+const canRuleLog = computed(() => permission.hasControl(FEATURE_URL, 'performance-report.mes-server-rule.rule-log'))
+const canFullLog = computed(() => permission.hasControl(FEATURE_URL, 'performance-report.mes-server-rule.full-log'))
 
 /* ===== 搜索卡 ===== */
 const start = ref(minutesAgo(60))
@@ -680,7 +688,7 @@ function fmtWire14(v: string): string {
           </FvTable>
 
           <!-- 表下按钮行（2026-12-28 用户定稿，模块1 结果卡同款）：Export 软禁用（有行即可用）｜
-               Rule Log / Full Log 跟随选中行（行点击高亮、未选禁用） -->
+               Rule Log / Full Log 跟随选中行（行点击高亮、未选禁用）+ 各自下载权限（无权限禁用） -->
           <v-divider />
           <div class="psr-top__actions">
             <FvNormalButton
@@ -694,10 +702,10 @@ function fmtWire14(v: string): string {
               {{ t('perfReport.serverRule.exportRow') }}
             </FvNormalButton>
             <v-divider vertical class="mx-2 my-1" />
-            <FvPrimaryButton :disabled="!canTopRow" :loading="ruleLogDownloading" @click="ruleLogFromActive">
+            <FvPrimaryButton :disabled="!canTopRow || !canRuleLog" :loading="ruleLogDownloading" @click="ruleLogFromActive">
               {{ t('perfReport.serverRule.ruleLogBtn') }}
             </FvPrimaryButton>
-            <FvPrimaryButton :disabled="!canTopRow" @click="fullLogFromActive">
+            <FvPrimaryButton :disabled="!canTopRow || !canFullLog" @click="fullLogFromActive">
               {{ t('perfReport.serverRule.fullLogBtn') }}
             </FvPrimaryButton>
           </div>

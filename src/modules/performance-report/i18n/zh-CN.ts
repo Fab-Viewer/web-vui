@@ -83,6 +83,11 @@ export default {
       refetch: '重新拉取',
       ruleLogBtn: 'Rule 日志',
       fullLogBtn: '全量日志',
+      control: {
+        /** 权限树控件点名（2026-12-28 用户定稿：日志下载按钮加权限） */
+        ruleLog: 'Rule 日志下载',
+        fullLog: '全量日志下载',
+      },
       drawer: {
         /** 三段式抽屉（2026-12-28 对齐模块 1）：标题栏 + 可显示列勾选区 + 仅确认钮 */
         title: '选择显示列',
