@@ -258,7 +258,7 @@ async function onExport(side: 'source' | 'target') {
   }
 }
 
-// ===== 对比 / Download Rule Info（§4.1：Target 选中 1 行；下载的是 Source 那条） =====
+// ===== 对比 / 下载（2026-12-28 用户定稿改版：下载钮随卡——各下载本卡选中那条的完整日志） =====
 const compareOpen = ref(false)
 const comparing = computed(() => sourceSelected.value !== null && targetSelected.value !== null)
 
@@ -268,12 +268,12 @@ function onCompare() {
 }
 
 const downloading = ref(false)
-async function onDownloadRuleInfo() {
-  const src = sourceSelected.value
-  if (!src || downloading.value) return
+async function onDownloadRuleInfo(side: 'source' | 'target') {
+  const row = side === 'source' ? sourceSelected.value : targetSelected.value
+  if (!row || downloading.value) return
   downloading.value = true
   try {
-    const { blob, filename } = await downloadFullLog({ blockId: src.blockId, startTime: src.startTime })
+    const { blob, filename } = await downloadFullLog({ blockId: row.blockId, startTime: row.startTime })
     downloadBlob(blob, filename ?? `MESRuleFullLog_${dayjs().format('YYYYMMDDHHmmss')}.zip`)
   } finally {
     downloading.value = false
@@ -420,6 +420,13 @@ async function onDownloadRuleInfo() {
         >
           {{ t('ruleSearch.buttons.export') }}
         </FvNormalButton>
+        <!-- 下载 Rule 信息：Source 选中 1 行 + DownloadAllLog 权限；下载 Source 选中那条（2026-12-28 用户定稿） -->
+        <FvPrimaryButton
+          :disabled="!sourceSelected || !canDownloadAllLog || downloading"
+          @click="onDownloadRuleInfo('source')"
+        >
+          {{ t('ruleSearch.buttons.downloadRuleInfo') }}
+        </FvPrimaryButton>
         <v-spacer />
         <!-- 可选列：Source/Target 共用一个入口，钉在 Source 右下角（2026-12-25 用户定稿；两表本就共用一份列设置） -->
         <FvNormalButton variant="outlined" :disabled="sLoading" @click="columnsOpen = true">
@@ -598,8 +605,11 @@ async function onDownloadRuleInfo() {
           {{ t('ruleSearch.buttons.export') }}
         </FvNormalButton>
         <v-divider vertical class="mx-2 my-1" />
-        <!-- Download Rule Info：Target 选中 1 行 + DownloadAllLog 权限；下载的是 Source 那条（§4.1） -->
-        <FvPrimaryButton :disabled="!targetSelected || !canDownloadAllLog || downloading" @click="onDownloadRuleInfo">
+        <!-- 下载 Rule 信息：Target 选中 1 行 + DownloadAllLog 权限；下载 Target 选中那条（2026-12-28 用户定稿改版） -->
+        <FvPrimaryButton
+          :disabled="!targetSelected || !canDownloadAllLog || downloading"
+          @click="onDownloadRuleInfo('target')"
+        >
           {{ t('ruleSearch.buttons.downloadRuleInfo') }}
         </FvPrimaryButton>
         <FvPrimaryButton :disabled="!comparing" @click="onCompare">
