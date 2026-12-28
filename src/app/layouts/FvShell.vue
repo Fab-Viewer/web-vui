@@ -329,7 +329,6 @@ function onUserMenuSelect(key: string) {
     </v-app-bar>
 
     <v-main class="vui-main">
-      <a href="#main-content" class="vui-skip-link">{{ t('common.skipToContent') }}</a>
       <div id="main-content" class="vui-content">
         <slot />
       </div>
@@ -512,20 +511,5 @@ function onUserMenuSelect(key: string) {
 }
 
 
-/* 跳到主内容（无障碍基线 · 05 §2.7）：仅获得键盘焦点时出现 */
-.vui-skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 8px;
-  z-index: 2000;
-  padding: 8px 16px;
-  border-radius: var(--vui-radius-s);
-  background: var(--vui-primary);
-  color: rgb(var(--v-theme-on-primary));
-  text-decoration: none;
-}
-
-.vui-skip-link:focus-visible {
-  left: 8px;
-}
+/* 跳到主内容 skip link 退役（2026-12-28 用户定稿：键盘走焦时弹出视为痕迹，a11y 基线让位） */
 </style>

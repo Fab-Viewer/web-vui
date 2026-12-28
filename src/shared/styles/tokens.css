@@ -254,13 +254,21 @@ html.vui-dark .vui-base-overlay .v-overlay__scrim {
   border-radius: 0;
 }
 
-/* ===== 焦点环退役（2026-12-28 用户三轮反馈定稿：双框 → 印痕 → 按钮痕迹，结论=焦点一律不画环）：
-   浏览器默认焦点轮廓 + 自定义主色环全站摘除，focus-visible 恒 outline:none。
-   聚焦指示归各控件自有态：字段=聚焦主色描边（10-18 口径）、FvTimer=分段自有态、
-   Vuetify states 浮层已被下方全局交互基线压制（2026-10-14 既有约定）。
-   原 §2.7 焦点环规格（2px 主色 + 1px 间距）就此退役——文档滞后，以本条为准 */
+/* ===== 焦点指示全站退役（2026-12-28 用户四轮反馈定稿：双框 → 印痕 → 按钮痕迹 → 三类全去）：
+   ① 浏览器默认焦点轮廓 + 自定义主色环全站摘除（focus-visible 恒 outline:none）；
+   ② Vuetify states 焦点层一并压平——v-btn 的焦点环是 ::after（2px currentColor 边框聚焦
+     淡入 0.25），下方全局交互基线压的 .v-btn__overlay 盖不住它，必须单独压；
+     v-list-item 同理（::after 焦点层 0.15/1）；
+   ③ 字段聚焦不再变描边：focused 态 outline 段钉回静默档 0.38（2026-10-18 主色描边规格
+     退役）；错误字段仍保持红色描边（:not(.v-field--error) 口径不变）。
+   「聚焦后无任何视觉变化」为用户逐项确认（跳到主内容弹出/导航行环/字段绿描边/按钮
+   痕迹四项全去）。原 §2.7 焦点环规格（2px 主色 + 1px 间距）退役——文档滞后，以本条为准 */
 .v-application :focus-visible {
   outline: none;
+}
+.v-btn:focus-visible::after,
+.v-list-item:focus-visible::after {
+  opacity: 0 !important;
 }
 
 /* ===== 全局交互基线（用户定稿 2026-10-14）：按钮 / 图标 / 菜单项悬停一律不变底色，
@@ -404,21 +412,11 @@ html.vui-light .v-application {
   height: 15px;
 }
 
-/* 字段聚焦描边 = 主题色（用户定稿 2026-10-18）：Vuetify 4 outline 段用 currentColor 描边，
-   聚焦时 opacity→1 + 2px，currentColor=正文色 → 实际呈现近黑色；此处把 focused 态 outline
-   的 currentColor 源改写为 --vui-primary，全站 FvTextInput/Select/日期时间等一并归一。
-   错误态不加 --focused 覆盖（:not 排除），仍走 Vuetify 红色。 */
-.v-field--focused:not(.v-field--error) .v-field__outline {
-  color: var(--vui-primary);
-}
-
-/* 聚焦时 outline 段全亮（Vuetify 变量在部分场景停在 0.38 不爬升——直接钉死,
-   保证描边实色主题色,与 FvTimer 聚焦观感一致） */
-.v-field--focused:not(.v-field--error) .v-field__outline__start,
-.v-field--focused:not(.v-field--error) .v-field__outline__end,
-.v-field--focused:not(.v-field--error) .v-field__outline__notch::before,
-.v-field--focused:not(.v-field--error) .v-field__outline__notch::after {
-  opacity: 1;
+/* 字段聚焦不再变描边（2026-12-28 用户定稿，替换 2026-10-18 主色描边规格）：
+   focused 态 outline 段钉回静默档透明度（0.38=Vuetify rest 档）——聚焦前后零视觉变化；
+   错误字段不钉（保持 Vuetify 红描边语义） */
+.v-field.v-field--focused:not(.v-field--error) .v-field__outline {
+  --v-field-border-opacity: 0.38;
 }
 
 /* 单选 / 复选框文字统一标准字号 14px（用户定稿 2026-10-14） */

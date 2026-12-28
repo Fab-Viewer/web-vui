@@ -49,7 +49,6 @@ export default {
     searchBlocked: 'Some filters are invalid. Please fix them and retry',
     columnScope: 'Applies to: {table}',
     restoreDefault: 'Restore defaults',
-    skipToContent: 'Skip to main content',
     opSuccess: 'Operation succeeded',
     opFailed: 'Operation failed',
     httpError: 'Request failed (HTTP {code})',

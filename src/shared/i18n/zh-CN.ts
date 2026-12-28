@@ -48,7 +48,6 @@ export default {
     searchBlocked: '存在不合法的查询条件，请修正后重试',
     columnScope: '本设置作用于：{table}',
     restoreDefault: '恢复默认',
-    skipToContent: '跳到主内容',
     opSuccess: '操作成功',
     opFailed: '操作失败',
     httpError: '请求失败（HTTP {code}）',
