@@ -123,6 +123,33 @@ export const useAuthStore = defineStore('auth', () => {
     avatar: user.value.avatar,
   }))
 
+  /* ===== 会话到期主动登出（2026-12-28 用户报告「超时后停留在页面仍可查询，切菜单才提示」）：
+     expireIfNeeded 此前只挂路由守卫——前端 TTL（8h）到点后停留在原页，查询仍走旧 token
+     （后端未失效照常出数）。登录/初始化武装定时器，到点清会话并触发回调（main.ts 注册：
+     非公共路由回登录页带 reason=expired）；后台标签页计时器被节流时由 token getter
+     逐请求兜底（过期转折点就地触发回调）。clearSession/logout 拆除计时器 ===== */
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined
+  let expiredRedirect: (() => void) | null = null
+  /** main.ts 注册：到期清会话后的跳转（非公共路由回登录页带 reason=expired） */
+  function setExpiredRedirect(fn: () => void): void {
+    expiredRedirect = fn
+  }
+  /** 到期转折点通知（token getter 逐请求兜底消费） */
+  function fireExpiredRedirect(): void {
+    expiredRedirect?.()
+  }
+  function armExpiryTimer(): void {
+    window.clearTimeout(expiryTimer)
+    if (!auth.value) return
+    expiryTimer = setTimeout(
+      () => {
+        if (expireIfNeeded()) fireExpiredRedirect()
+      },
+      Math.max(auth.value.expiresAt - Date.now(), 0),
+    )
+  }
+  armExpiryTimer() // 初始化即武装（localStorage 恢复的旧会话到期同样会被踢）
+
   async function login(userName: string, password: string): Promise<LoginDto> {
     // 登录入参 = 账密 + 本机 IP / 设备指纹透传（LoginRo，2026-10-17 口径；IP 尽力获取取不到为空串）
     const res = await loginRequest({ userName, password, clientIp: await getClientIp(), deviceId: getDeviceId() })
@@ -158,6 +185,7 @@ export const useAuthStore = defineStore('auth', () => {
       justExpired = false
       throw e
     }
+    armExpiryTimer() // 登录全量成功（含权限）才武装到期踢出定时器
     return res
   }
 
@@ -168,6 +196,7 @@ export const useAuthStore = defineStore('auth', () => {
     auth.value = null
     loginPolicy.value = null
     persist(null)
+    window.clearTimeout(expiryTimer) // 到期踢出定时器拆除（登出/回滚/手动清理同口径）
     usePermissionStore().clear()
     closeAllInteractiveDialogs()
     closeAllModalDialogs()
@@ -202,5 +231,5 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   // clearSession 对外暴露（2026-11-04）：main.ts 的 401 全局处理器消费（token 已死就地清会话）
-  return { isLoggedIn, token, userName, user, profile, loginPolicy, idleLogoutMinutes, login, logout, patchUser, expireIfNeeded, clearSession }
+  return { isLoggedIn, token, userName, user, profile, loginPolicy, idleLogoutMinutes, login, logout, patchUser, expireIfNeeded, clearSession, setExpiredRedirect, fireExpiredRedirect }
 })

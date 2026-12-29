@@ -28,8 +28,19 @@ installGlobalErrorGuard(app)
 
 app.use(createPinia())
 
-// Authorization: Bearer 令牌供给（2026-10-29）：shared/http 全服务统一注入；登出/未登录返回空即不挂
-setAuthTokenGetter(() => useAuthStore().token)
+// 会话到期主动登出（2026-12-28 用户报告「超时后停留在页面仍可查询，切菜单才提示」）：
+// auth store 的到期定时器到点清会话并触发本回调 → 非公共路由回登录页带 reason=expired
+useAuthStore().setExpiredRedirect(() => {
+  if (!router.currentRoute.value.meta.public) router.replace({ path: '/login', query: { reason: 'expired' } })
+})
+
+// Authorization: Bearer 令牌供给（2026-10-29）：shared/http 全服务统一注入；登出/未登录返回空即不挂。
+// 逐请求过期兜底（2026-12-28）：后台标签页计时器被节流时，过期转折点的首个请求就地触发回登录页
+setAuthTokenGetter(() => {
+  const authStore = useAuthStore()
+  if (authStore.expireIfNeeded()) authStore.fireExpiredRedirect()
+  return authStore.token
+})
 
 // 401 未授权全局处理（2026-11-04，用户反馈「失败后 localStorage 残留」）：有会话 = token 已死，
 // 就地清会话（vui.auth/vui.permissions/弹窗收拢），非公共路由再回登录页带 reason=expired；
